@@ -26,16 +26,20 @@ function DailyJournal({ entries, onSave }) {
   const [reflection, setReflection] = useState(existing?.reflection || '');
   const [tomorrowFocus, setTomorrowFocus] = useState(existing?.tomorrowFocus || '');
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const learnedDays = useMemo(
     () => new Set(entries.map((entry) => entry.date).filter(Boolean)).size,
     [entries]
   );
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
-
-    onSave({
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      await onSave({
       date: today,
       mood,
       energy: Number(energy),
@@ -46,8 +50,10 @@ function DailyJournal({ entries, onSave }) {
       updatedAt: new Date().toISOString(),
     });
 
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1800);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
+    } catch (err) { setError('Your journal was not saved. Please retry.'); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -141,9 +147,10 @@ function DailyJournal({ entries, onSave }) {
             />
           </section>
 
+          {error && <p role="alert" className="text-red-700">{error}</p>}
           <div className="flex justify-end">
-            <button className="btn btn-primary px-6" type="submit">
-              {saved ? 'Saved ✓' : 'Save today'}
+            <button className="btn btn-primary px-6" type="submit" disabled={busy}>
+              {busy ? 'Saving...' : saved ? 'Saved ✓' : 'Save today'}
             </button>
           </div>
         </form>
