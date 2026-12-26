@@ -80,3 +80,38 @@ export function rangeLabel(date,view) {
   if(a.getMonth()!==b.getMonth())return a.toLocaleDateString([], {month:'short',day:'numeric'})+' – '+b.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
   return a.toLocaleDateString([], {month:'long'})+' '+a.getDate()+'–'+b.getDate()+', '+a.getFullYear();
 }
+
+// Pointer edits use a 15-minute wall-clock grid. Moving an existing event
+// preserves actual elapsed duration, including events crossing midnight/DST.
+export const SNAP_MINUTES=15;
+export function calendarDayDifference(a,b) {
+  return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);
+}
+export function snappedTimeRange(event,mode,anchorDay,anchorMinute,targetDay,targetMinute) {
+  const raw=calendarDayDifference(targetDay,anchorDay)*DAY_MINUTES+targetMinute-anchorMinute;
+  const delta=Math.round(raw/SNAP_MINUTES)*SNAP_MINUTES;
+  if(!delta)return {start:new Date(event.start),end:new Date(event.end)};
+  const shift=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()+delta,d.getSeconds(),d.getMilliseconds());
+  const minimum=SNAP_MINUTES*60000;
+  if(mode==='resize-start')return {start:new Date(Math.min(shift(event.start).getTime(),event.end.getTime()-minimum)),end:new Date(event.end)};
+  if(mode==='resize-end')return {start:new Date(event.start),end:new Date(Math.max(shift(event.end).getTime(),event.start.getTime()+minimum))};
+  const start=shift(event.start);
+  return {start,end:new Date(start.getTime()+event.end.getTime()-event.start.getTime())};
+}
+// All categories (including hidden ones) are checked. End==start is not
+// an overlap. Invalid rows are ignored, and the event itself is excluded.
+export function conflictingEvents(candidate,events) {
+  if(!validEvent(candidate))return [];
+  return events.filter(e=>e.id!==candidate.id&&intersects(e,candidate.start,candidate.end)).sort((a,b)=>a.start-b.start);
+}
+export function withConflictFlags(events) {
+  const ids=new Set();
+  const sorted=events.filter(validEvent).slice().sort((a,b)=>a.start-b.start||b.end-a.end);
+  let longest=null;
+  for(const event of sorted) {
+    if(longest&&event.start<longest.end){ids.add(longest.id);ids.add(event.id);}
+    if(!longest||event.end>longest.end)longest=event;
+  }
+  // Derive both sides from real intervals rather than retaining a stale AI flag.
+  return events.map(event=>({...event,conflict:ids.has(event.id)}));
+}

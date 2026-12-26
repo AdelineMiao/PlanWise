@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HOUR_HEIGHT, DAY_MINUTES, dayKey, dayStart, addDays, startWeek, sameDay, monthStart, offsetMonth, monthDays,
   validEvent, clockMinute, formatTime, localInput, navigateDate, viewBounds, intersects, periodStats,
-  formatDuration, segmentsForDay, layoutDay, rangeLabel } from './calendarMath';
+  formatDuration, segmentsForDay, layoutDay, rangeLabel, conflictingEvents, withConflictFlags } from './calendarMath';
 import './CalendarWorkspace.css';
+import useCalendarGesture from './useCalendarGesture';
+
+const timeLabel=date=>date.toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
 
 const UNCATEGORIZED = '__uncategorized';
 const PALETTE=['#8974D5','#5D9CA7','#D9926F','#6F9D79','#C076A0','#6488CB','#B19B50','#7891A8','#A67BC1','#D27A83'];
@@ -72,10 +75,11 @@ function Stats({stats}) {
     <article><span className="pwc-stat-label">Tasks</span><strong>{stats.taskCount}</strong><span className="pwc-stat-note">{stats.count-stats.taskCount} appointment{stats.count-stats.taskCount===1?'':'s'}</span></article>
   </div>;
 }
-function WeekGrid({date,view,events,categories,now,onSelect,onCreate,onDay,busy}) {
+function WeekGrid({date,view,events,allEvents,categories,now,onSelect,onCreate,onDay,onRequestChange,busy}) {
   const day=view==='day',dates=useMemo(()=>day?[dayStart(date)]:Array.from({length:7},(_,i)=>addDays(startWeek(date),i)),[day,date]);
   const gridRef=useRef(null);
   const range=dayKey(dates[0])+'-'+view;
+  const {preview,begin,click}=useCalendarGesture({gridRef,dates,allEvents,busy,onSelect,onRequestChange,range});
   useEffect(()=>{
     if(!gridRef.current)return;
     const first=dates.flatMap(d=>segmentsForDay(events,d)).map(s=>s.startMinute);
@@ -85,7 +89,7 @@ function WeekGrid({date,view,events,categories,now,onSelect,onCreate,onDay,busy}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[range]);
   const hours=Array.from({length:24},(_,i)=>i);
-  return <div className={'pwc-time-scroll'+(day?' single':'')} ref={gridRef} aria-label={day?'Daily time grid':'Weekly time grid'}>
+  return <><div className={'pwc-time-scroll'+(day?' single':'')} ref={gridRef} aria-label={day?'Daily time grid':'Weekly time grid'}>
     <div className="pwc-time-grid" style={{'--day-count':dates.length}}>
       <div className="pwc-day-head pwc-time-zone"><span>Local</span></div>
       {dates.map(d=><button type="button" key={dayKey(d)} className={'pwc-day-head'+(sameDay(d,now)?' is-today':'')+(d.getDay()===0||d.getDay()===6?' weekend':'')} onClick={()=>onDay(d)} title={day?'Selected day':'Open day view'}>
@@ -96,23 +100,28 @@ function WeekGrid({date,view,events,categories,now,onSelect,onCreate,onDay,busy}
       </div>
       {dates.map(d=>{
         const segments=layoutDay(events,d),today=sameDay(d,now);
-        return <div key={dayKey(d)} className={'pwc-day-column'+(today?' today':'')+(d.getDay()===0||d.getDay()===6?' weekend':'')} style={{height:DAY_MINUTES*HOUR_HEIGHT/60}}>
+        return <div key={dayKey(d)} data-calendar-day={dayKey(d)} className={'pwc-day-column'+(today?' today':'')+(d.getDay()===0||d.getDay()===6?' weekend':'')} style={{height:DAY_MINUTES*HOUR_HEIGHT/60}}>
           {hours.map(h=><button key={h} className="pwc-time-slot" type="button" disabled={busy} style={{height:HOUR_HEIGHT,top:h*HOUR_HEIGHT}} onClick={()=>onCreate(new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,0))} aria-label={'Create event '+d.toLocaleDateString()+' at '+String(h).padStart(2,'0')+':00'} />)}
           {segments.map(s=>{
             const duration=s.endMinute-s.startMinute, category=categoryFor(s.event,categories), title=s.event.title+' · '+formatTime(s.event.start)+' – '+formatTime(s.event.end)+(category?' · '+category.name:'')+(s.event.conflict?' · Conflict':'');
-            return <button type="button" key={s.event.id+'-'+dayKey(d)} title={title} aria-label={title} onClick={()=>onSelect(s.event)}
-              className={'pwc-event categorized'+(s.event.conflict?' has-conflict':'')+(duration<35?' compact':'')}
+            return <div key={s.event.id+'-'+dayKey(d)}
+              className={'pwc-event categorized'+(s.event.conflict?' has-conflict':'')+(duration<35?' compact':'')+(preview?.candidate.id===s.event.id?' drag-source':'')+(preview?.conflicts.some(e=>e.id===s.event.id)?' drag-collision':'')}
               style={{...categoryStyle(category),top:s.top,height:Math.max(1,s.height),left:'calc('+s.col/s.columns*100+'% + 3px)',width:'calc('+100/s.columns+'% - 6px)'}}>
+              <button type="button" className="pwc-event-body" title={title} aria-label={title} onPointerDown={e=>begin(e,s.event,'move',d)} onClick={e=>click(e,s.event)}>
               <span className="pwc-event-title">{s.startsBefore?'↳ ':''}{s.event.conflict?'! ':''}{s.event.title}</span>
               {duration>=34&&<span className="pwc-event-time">{s.startsBefore?'00:00':formatTime(s.event.start)} – {s.endsAfter?'24:00':formatTime(s.event.end)}</span>}
               {duration>=70&&s.event.location&&<span className="pwc-event-location">{s.event.location}</span>}
-            </button>;
+              </button>
+              {duration>=15&&!s.startsBefore&&<button type="button" className="pwc-resize-handle top" title="Drag to adjust start" aria-label={'Resize start of '+s.event.title} disabled={busy} onPointerDown={e=>begin(e,s.event,'resize-start',d)} onClick={e=>click(e,s.event)}/>}
+              {duration>=15&&!s.endsAfter&&<button type="button" className="pwc-resize-handle bottom" title="Drag to adjust end" aria-label={'Resize end of '+s.event.title} disabled={busy} onPointerDown={e=>begin(e,s.event,'resize-end',d)} onClick={e=>click(e,s.event)}/>}
+            </div>;
           })}
+          {preview&&segmentsForDay([preview.candidate],d).map(s=><div key={s.event.id} aria-hidden="true" className={'pwc-drag-ghost'+(preview.conflicts.length?' conflict':'')} style={{...categoryStyle(categoryFor(s.event,categories)),top:s.startMinute*HOUR_HEIGHT/60,height:Math.max(1,(s.endMinute-s.startMinute)*HOUR_HEIGHT/60)}}><strong>{s.event.title}</strong><small>{formatTime(s.event.start)} – {formatTime(s.event.end)}</small></div>)}
           {today&&<div className="pwc-now-line" style={{top:clockMinute(now)*HOUR_HEIGHT/60}} aria-label={'Current time '+formatTime(now)}><i/><span>{formatTime(now)}</span></div>}
         </div>;
       })}
     </div>
-  </div>;
+  </div>{preview&&<div className={'pwc-drag-feedback'+(preview.conflicts.length?' conflict':'')} role="status"><strong>{timeLabel(preview.candidate.start)} – {timeLabel(preview.candidate.end)}</strong><span>{formatDuration((preview.candidate.end-preview.candidate.start)/60000)}{preview.conflicts.length?' · '+preview.conflicts.length+' conflict'+(preview.conflicts.length===1?'':'s')+': '+preview.conflicts.map(e=>e.title).join(', '):' · No conflicts'}</span></div>}</>;
 }
 function MonthGrid({date,events,categories,now,onDay,onSelect,onCreate,busy}) {
   return <div className="pwc-month-scroll"><div className="pwc-month-grid">
@@ -174,11 +183,14 @@ function EventForm({initial,onClose,onSave,busy,categories}) {
       <div className="pwc-modal-actions"><button type="button" onClick={onClose} className="pwc-secondary">Cancel</button><button type="submit" className="pwc-primary" disabled={saving||busy}>{saving?'Saving…':'Add to calendar'}</button></div>
     </form></Modal>;
 }
-function EventDetails({event,onClose,onDelete,onAssign,categories,busy}) {
+function EventDetails({event,onClose,onDelete,onAssign,onRequestChange,categories,busy}) {
   const [confirm,setConfirm]=useState(false),[error,setError]=useState(''),[deleting,setDeleting]=useState(false);
   const [chosen,setChosen]=useState(event.categoryId||''),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false);
   useEffect(()=>{setChosen(event.categoryId||'');},[event.categoryId]);
   const category=categoryFor(event,categories);
+  const [editing,setEditing]=useState(false),[editStart,setEditStart]=useState(''),[editEnd,setEditEnd]=useState(''),[timeError,setTimeError]=useState('');
+  const editTime=()=>{setEditStart(localInput(event.start));setEditEnd(localInput(event.end));setTimeError('');setEditing(true);};
+  const saveTime=e=>{e.preventDefault();const start=new Date(editStart),end=new Date(editEnd);if(!validEvent({start,end})||end-start<15*60000){setTimeError('Choose a valid time range of at least 15 minutes.');return;}onClose();onRequestChange(event,start,end);};
   const remove=async()=>{
     setDeleting(true);setError('');
     try{await onDelete(event.id);onClose();}catch{setError('Could not delete this event. Please try again.');}finally{setDeleting(false);}
@@ -191,6 +203,7 @@ function EventDetails({event,onClose,onDelete,onAssign,categories,busy}) {
   };
   return <Modal label="Event details" onClose={onClose}><div className="pwc-modal-heading"><div className="pwc-detail-badges"><span className="pwc-detail-kind categorized" style={categoryStyle(category)}>{category?.name||'Uncategorized'}</span>{event.conflict&&<span className="pwc-conflict-badge">Conflict</span>}</div><button className="pwc-icon-btn" onClick={onClose} aria-label="Close">×</button></div>
     <h2 className="pwc-event-detail-title">{event.title}</h2><dl className="pwc-detail-list"><dt>Starts</dt><dd>{event.start.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</dd><dt>Ends</dt><dd>{event.end.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</dd><dt>Type</dt><dd>{event.kind==='task'?'Task':'Appointment'}</dd><dt>Priority</dt><dd>{event.priority}</dd>{event.location&&<><dt>Location</dt><dd>{event.location}</dd></>}{event.notes&&<><dt>Notes</dt><dd>{event.notes}</dd></>}</dl>
+    {editing?<form className="pwc-event-form pwc-time-editor" onSubmit={saveTime}><label>Start time<input type="datetime-local" required value={editStart} onChange={e=>setEditStart(e.target.value)}/></label><label>End time<input type="datetime-local" required value={editEnd} onChange={e=>setEditEnd(e.target.value)}/></label>{timeError&&<p role="alert" className="pwc-form-error">{timeError}</p>}<div className="pwc-modal-actions"><button type="button" className="pwc-secondary" onClick={()=>setEditing(false)}>Cancel time edit</button><button type="submit" className="pwc-primary" disabled={busy}>Save time</button></div></form>:<button type="button" className="pwc-secondary pwc-edit-time" disabled={busy} onClick={editTime}>Edit time</button>}
     <div className="pwc-event-form pwc-reassign"><label>Category<select value={chosen} onChange={e=>{setChosen(e.target.value);setSaved(false);}} disabled={busy||saving}><CategoryOptions categories={categories}/></select></label><button type="button" className="pwc-secondary" onClick={assign} disabled={busy||saving||chosen===(event.categoryId||'')}>{saving?'Saving…':'Save category'}</button></div>
     {saved&&<p className="pwc-category-saved" role="status">Category updated.</p>}
     {error&&<p className="pwc-form-error" role="alert">{error}</p>}
@@ -230,7 +243,10 @@ function CategoryEditor({category,categories,events,onClose,onSave,onDelete,busy
     </form>
   </Modal>;
 }
-export default function CalendarWorkspace({user,events,categories=[],date,view,setDate,setView,learnedDays,membership,chatOpen,toggleChat,onAdd,onDelete,onClear,onSaveCategory,onDeleteCategory,onAssignCategory,busy}) {
+function TimeConflictDialog({change,onClose,onConfirm,saving}) {
+  return <Modal label="Schedule conflict" onClose={onClose}><div className="pwc-modal-heading"><h2>Schedule conflict</h2><button type="button" className="pwc-icon-btn" aria-label="Close" onClick={onClose} disabled={saving}>×</button></div><p className="pwc-conflict-intro"><strong>{change.event.title}</strong><br/>{timeLabel(change.start)} – {timeLabel(change.end)}</p><p>This time overlaps with {change.conflicts.length} other calendar item{change.conflicts.length===1?'':'s'}:</p><ul className="pwc-conflict-list">{change.conflicts.map(e=><li key={e.id}><strong>{e.title}</strong><small>{timeLabel(e.start)} – {timeLabel(e.end)}</small></li>)}</ul><p className="pwc-conflict-help">Keep the original time or save this overlap. Other events will not be moved.</p><div className="pwc-modal-actions"><button type="button" className="pwc-secondary" disabled={saving} onClick={onClose}>Cancel</button><button type="button" className="pwc-danger" disabled={saving} onClick={onConfirm}>{saving?'Saving…':'Move anyway'}</button></div></Modal>;
+}
+export default function CalendarWorkspace({user,events,categories=[],date,view,setDate,setView,learnedDays,membership,chatOpen,toggleChat,onAdd,onDelete,onClear,onSaveCategory,onDeleteCategory,onAssignCategory,onReschedule,busy}) {
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),60000);return()=>clearInterval(timer);},[]);
   const [hidden,setHidden]=useState({});
@@ -239,17 +255,42 @@ export default function CalendarWorkspace({user,events,categories=[],date,view,s
   const closeCategory=React.useCallback(()=>setCategoryEditor(null),[]);
   const [selectedId,setSelectedId]=useState(null),[createDate,setCreateDate]=useState(null);
   const [showSidebar,setShowSidebar]=useState(false);
-  const visibleEvents=useMemo(()=>events.filter(e=>validEvent(e)&&!hidden[categoryKey(e,categories)]&&(showConflicts||!e.conflict)),[events,categories,hidden,showConflicts]);
-  const selected=selectedId?events.find(e=>e.id===selectedId):null;
+  const [pendingTime,setPendingTime]=useState(null),[timeSaving,setTimeSaving]=useState(false),[timeNotice,setTimeNotice]=useState(null);
+  const savingRef=useRef(false);
+  const displayEvents=useMemo(()=>withConflictFlags(events),[events]);
+  const visibleEvents=useMemo(()=>displayEvents.filter(e=>validEvent(e)&&!hidden[categoryKey(e,categories)]&&(showConflicts||!e.conflict)),[displayEvents,categories,hidden,showConflicts]);
+  const selected=selectedId?displayEvents.find(e=>e.id===selectedId):null;
+  const closePending=React.useCallback(()=>{if(!savingRef.current)setPendingTime(null);},[]);
+  const commitTime=async(change,acknowledged=[])=>{
+    if(savingRef.current)return;
+    savingRef.current=true;setTimeSaving(true);setTimeNotice(null);
+    try{
+      const result=await onReschedule(change.event,change.start,change.end,acknowledged);
+      if(result.status==='saved'){setPendingTime(null);setTimeNotice({text:'Calendar time updated.',error:false});}
+      else if(result.status==='conflict'){setPendingTime({...change,conflicts:result.conflicts.map(e=>({...e,start:new Date(e.start),end:new Date(e.end)}))});}
+      else if(result.status==='stale'||result.status==='not_found'){setPendingTime(null);setTimeNotice({text:'This event changed on another device or was removed. Calendar refreshed. Please try again.',error:true});}
+      else throw new Error('Unexpected response');
+    }catch{setPendingTime(null);setTimeNotice({text:'Could not confirm the time update. Calendar refreshed; please check the event and retry.',error:true});}
+    finally{savingRef.current=false;setTimeSaving(false);}
+  };
+  const requestTimeChange=(event,start,end)=>{
+    if(busy||savingRef.current||pendingTime||!validEvent({start,end}))return;
+    if(+event.start===+start&&+event.end===+end)return;
+    setTimeNotice(null);
+    const change={event,start,end,conflicts:conflictingEvents({...event,start,end},displayEvents)};
+    if(change.conflicts.length)setPendingTime(change);
+    else commitTime(change);
+  };
+  const gridBusy=busy||timeSaving||Boolean(pendingTime);
   const selectEvent=e=>setSelectedId(e.id);
   const openDay=d=>{setDate(d);setView('day');};
   const newEvent=d=>{if(!busy)setCreateDate(d);};
   const closeForm=React.useCallback(()=>setCreateDate(null),[]);
   const closeDetail=React.useCallback(()=>setSelectedId(null),[]);
-  const stats=useMemo(()=>periodStats(events,date,view),[events,date,view]);
+  const stats=useMemo(()=>periodStats(displayEvents,date,view),[displayEvents,date,view]);
   const defaultStart=()=>{const d=sameDay(date,now)?new Date(now):new Date(date.getFullYear(),date.getMonth(),date.getDate(),9,0);d.setSeconds(0,0);if(sameDay(date,now))d.setMinutes(Math.ceil(d.getMinutes()/30)*30);return d;};
   return <section className="pwc-calendar-workspace">
-    <div className={'pwc-sidebar-wrap'+(showSidebar?' expanded':'')}><Sidebar date={date} view={view} onChange={d=>{setDate(d);setShowSidebar(false);}} events={events} categories={categories} now={now} hidden={hidden} toggleFilter={id=>setHidden(prev=>({...prev,[id]:!prev[id]}))} onSelect={selectEvent} learnedDays={learnedDays} membership={membership} onEditCategory={category=>setCategoryEditor({category})} showConflicts={showConflicts} setShowConflicts={setShowConflicts} busy={busy}/></div>
+    <div className={'pwc-sidebar-wrap'+(showSidebar?' expanded':'')}><Sidebar date={date} view={view} onChange={d=>{setDate(d);setShowSidebar(false);}} events={displayEvents} categories={categories} now={now} hidden={hidden} toggleFilter={id=>setHidden(prev=>({...prev,[id]:!prev[id]}))} onSelect={selectEvent} learnedDays={learnedDays} membership={membership} onEditCategory={category=>setCategoryEditor({category})} showConflicts={showConflicts} setShowConflicts={setShowConflicts} busy={busy}/></div>
     <div className="pwc-calendar-center">
       <header className="pwc-main-heading"><div><h1>{user?.firstName?user.firstName+"'s calendar":'My calendar'}</h1><p>{rangeLabel(date,view)}</p></div><div className="pwc-heading-actions">
         <button type="button" className="pwc-secondary pwc-sidebar-toggle" aria-expanded={showSidebar} onClick={()=>setShowSidebar(v=>!v)}>Dates</button>
@@ -261,11 +302,13 @@ export default function CalendarWorkspace({user,events,categories=[],date,view,s
         <div className="pwc-toolbar"><div className="pwc-toolbar-nav"><button type="button" className="pwc-secondary" onClick={()=>setDate(new Date())}>Today</button><div className="pwc-arrows"><Arrow direction="prev" label={'Previous '+view} onClick={()=>setDate(d=>navigateDate(d,view,-1))}/><Arrow direction="next" label={'Next '+view} onClick={()=>setDate(d=>navigateDate(d,view,1))}/></div></div>
           <div className="pwc-toolbar-right"><div className="pwc-view-switch" aria-label="Calendar view">{['month','week','day'].map(v=><button key={v} type="button" className={view===v?'active':''} aria-pressed={view===v} onClick={()=>setView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div><details className="pwc-calendar-menu"><summary aria-label="More calendar actions">···</summary><div><button type="button" onClick={onClear} disabled={busy||!events.length}>Clear all events</button></div></details></div>
         </div>
-        {view==='month'?<MonthGrid date={date} events={visibleEvents} categories={categories} now={now} onDay={openDay} onSelect={selectEvent} onCreate={newEvent} busy={busy}/>:<WeekGrid date={date} view={view} events={visibleEvents} categories={categories} now={now} onSelect={selectEvent} onCreate={newEvent} onDay={openDay} busy={busy}/>}
+        {timeNotice&&<div className={'pwc-time-notice'+(timeNotice.error?' error':'')} role={timeNotice.error?'alert':'status'}><span>{timeNotice.text}</span><button type="button" aria-label="Dismiss time update" onClick={()=>setTimeNotice(null)}>×</button></div>}
+        {view==='month'?<MonthGrid date={date} events={visibleEvents} categories={categories} now={now} onDay={openDay} onSelect={selectEvent} onCreate={newEvent} busy={gridBusy}/>:<WeekGrid date={date} view={view} events={visibleEvents} allEvents={displayEvents} categories={categories} now={now} onSelect={selectEvent} onCreate={newEvent} onDay={openDay} onRequestChange={requestTimeChange} busy={gridBusy}/>}
       </div>
     </div>
     {createDate&&<EventForm key={createDate.toISOString()} initial={createDate} onClose={closeForm} onSave={onAdd} busy={busy} categories={categories}/>}
     {categoryEditor&&<CategoryEditor key={categoryEditor.category?.id||'new'} category={categoryEditor.category} categories={categories} events={events} onClose={closeCategory} onSave={onSaveCategory} onDelete={onDeleteCategory} busy={busy}/>}
-    {selected&&<EventDetails key={selected.id} event={selected} onClose={closeDetail} onDelete={onDelete} onAssign={onAssignCategory} categories={categories} busy={busy}/>}
+    {pendingTime&&<TimeConflictDialog change={pendingTime} onClose={closePending} onConfirm={()=>commitTime(pendingTime,pendingTime.conflicts.map(e=>e.id))} saving={timeSaving}/>}
+    {selected&&<EventDetails key={selected.id} event={selected} onClose={closeDetail} onDelete={onDelete} onAssign={onAssignCategory} onRequestChange={requestTimeChange} categories={categories} busy={gridBusy}/>}
   </section>;
 }
