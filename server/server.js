@@ -4,6 +4,8 @@ const express = require('express');
 const cors = require('cors');
 const stripeFactory = require('stripe');
 const cloud = require('./cloud');
+const { createOuraRouter } = require('./oura');
+const { reflectionHandler } = require('./journal');
 const { billingController } = require('./billing');
 const { createAdminRouter, recordActivity } = require('./admin');
 const { categorizeItems, loadUserCategories, categoryInstructions } = require('./categories');
@@ -43,6 +45,7 @@ const billing = billingController(stripe, PRICE_IDS, clientUrl);
 // Stripe signature verification needs the raw request body, before JSON parsing.
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), billing.webhook);
 app.use(express.json({ limit: '1mb' }));
+app.use('/api/oura', createOuraRouter(express, { cloud, clientUrl }));
 app.use('/api/admin', createAdminRouter(express, { cloud, stripe }));
 app.post('/api/activity', cloud.requireUser, recordActivity(cloud));
 
@@ -785,6 +788,8 @@ const suggestionsSchema = {
   required: ['summary', 'suggestions'],
 };
 
+app.post('/api/journal/reflect', cloud.requireUser, cloud.consumeAiQuota, reflectionHandler({callStructuredAI, aiProvider, aiBaseUrl, aiModel, aiApiKey}));
+
 app.get('/api/ai-diagnostic', cloud.requireUser, cloud.consumeAiQuota, async (req, res) => {
   if (!aiApiKey) {
     return res.status(503).json({
@@ -948,7 +953,10 @@ app.post('/api/daily-suggestions', cloud.requireUser, cloud.requirePremium, clou
       .select('journal_date,data').eq('user_id', req.user.id)
       .order('journal_date', { ascending: false }).limit(14);
     if (error) throw error;
-    journalEntries = data.map(row => ({ ...row.data, date: row.journal_date }));
+    journalEntries = data.map(row => {
+      const { mood, energy, completed, unfinished, reflection, tomorrowFocus } = row.data || {};
+      return { date: row.journal_date, mood, energy, completed, unfinished, reflection, tomorrowFocus };
+    });
   } catch (error) {
     return res.status(503).json({ error: 'Could not load your journal.' });
   }
@@ -1070,3 +1078,4 @@ app.get('/api/checkout-session/:sessionId', cloud.requireUser, billing.verifySes
 app.listen(port, () => {
   console.log('PlanWise server running on port ' + port);
 });
+

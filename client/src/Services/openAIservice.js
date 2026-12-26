@@ -90,7 +90,15 @@ const adminUsers = async params => (await http.get(API_URL + '/admin/users', { p
 const adminPayments = async page => (await http.get(API_URL + '/admin/payments', { params: { page } })).data;
 const recordActivity = async () => { await http.post(API_URL + '/activity', {}); };
 
+const ouraStatus = async () => (await http.get(API_URL + '/oura/status')).data;
+const ouraConnect = async () => (await http.post(API_URL + '/oura/connect', {})).data;
+const ouraComplete = async (code,state) => (await http.post(API_URL + '/oura/complete', {code,state})).data;
+const ouraDaily = async (start,end) => (await http.get(API_URL + '/oura/daily', {params:{start,end}})).data;
+const ouraDisconnect = async () => (await http.delete(API_URL + '/oura/disconnect')).data;
+const journalReflect = async (messages) => (await http.post(API_URL + '/journal/reflect', {messages})).data;
+
 const api = {
+  ouraStatus, ouraConnect, ouraComplete, ouraDaily, ouraDisconnect, journalReflect,
   adminAccess, adminOverview, adminUsers, adminPayments, recordActivity,
   getMembership,
   planRequest,
@@ -101,3 +109,4 @@ const api = {
 };
 
 export default api;
+

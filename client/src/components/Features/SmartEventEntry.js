@@ -45,7 +45,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   ]);
   const [view, setView] = useState('week');
   const [date, setDate] = useState(new Date());
-  const [currentFeature, setCurrentFeature] = useState('calendar');
+  const [currentFeature, setCurrentFeature] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has('oura_callback') ? 'journal' : 'calendar');
   const [chatOpen, setChatOpen] = useState(true);
 
   const refreshCloud = useCallback(async () => {
@@ -316,7 +316,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
       {(cloudError || !cloudReady) && <div className="bg-amber-50 p-3 text-sm text-amber-900">{cloudError || 'Loading your cloud calendar and journal…'} <button className="underline" onClick={refreshCloud}>Retry sync</button></div>}
       {cloudReady && currentFeature === 'calendar' && renderCalendar()}
       {cloudReady && currentFeature === 'journal' && (
-        <DailyJournal entries={journalEntries} onSave={saveJournal} />
+        <DailyJournal key={userId} entries={journalEntries} events={events} onSave={saveJournal} />
       )}
       {cloudReady && currentFeature === 'today' && (
         <TodayPlan
@@ -331,3 +331,4 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
 }
 
 export default SmartEventEntry;
+
