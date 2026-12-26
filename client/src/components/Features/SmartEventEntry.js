@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, momentLocalizer } from 'react-big-calendar';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
-import moment from 'moment';
+import CalendarWorkspace from './CalendarWorkspace';
+import './CalendarWorkspace.css';
 import SmartEventEntryHeader from './SmartEventEntryHeader';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
 import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry } from '../../Services/supabase';
-
-const localizer = momentLocalizer(moment);
 
 function toCalendarEvent(event, fallbackId) {
   return {
@@ -25,52 +22,13 @@ function toCalendarEvent(event, fallbackId) {
   };
 }
 
-function CalendarToolbar({ label, onNavigate, onView, view }) {
-  return (
-    <div className="pw-calendar-toolbar">
-      <div className="pw-toolbar-group">
-        <button className="pw-toolbar-button" onClick={() => onNavigate('TODAY')}>Today</button>
-        <button className="pw-toolbar-button" onClick={() => onNavigate('PREV')}>‹</button>
-        <button className="pw-toolbar-button" onClick={() => onNavigate('NEXT')}>›</button>
-      </div>
-
-      <div className="pw-toolbar-label">{label}</div>
-
-      <div className="pw-toolbar-group pw-view-switcher">
-        {['month', 'week', 'day'].map((item) => (
-          <button
-            key={item}
-            className={`pw-toolbar-button ${view === item ? 'active' : ''}`}
-            onClick={() => onView(item)}
-          >
-            {item.charAt(0).toUpperCase() + item.slice(1)}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CalendarEvent({ event }) {
-  const duration = Math.max(0, (event.end.getTime() - event.start.getTime()) / 60000);
-  return (
-    <div
-      className={`pw-calendar-event-content ${duration <= 30 ? 'compact' : ''}`}
-      title={event.title}
-    >
-      {event.title}
-    </div>
-  );
-}
-
 function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   const userId = user.id;
   const loadSequence = useRef(0);
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudError, setCloudError] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
-  const splitRef = useRef(null);
-  const chatEndRef = useRef(null);
+  const chatThreadRef = useRef(null);
 
   const [events, setEvents] = useState([]);
   const [journalEntries, setJournalEntries] = useState([]);
@@ -85,8 +43,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   const [view, setView] = useState('week');
   const [date, setDate] = useState(new Date());
   const [currentFeature, setCurrentFeature] = useState('calendar');
-  const [calendarWidth, setCalendarWidth] = useState(64);
-  const [isResizing, setIsResizing] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
 
   const refreshCloud = useCallback(async () => {
     const sequence = ++loadSequence.current;
@@ -117,30 +74,8 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   }, [refreshCloud, invalidateCloud]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [chatHistory, isProcessing]);
-
-  useEffect(() => {
-    if (!isResizing) return undefined;
-
-    const handlePointerMove = (event) => {
-      if (!splitRef.current) return;
-      const rect = splitRef.current.getBoundingClientRect();
-      const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setCalendarWidth(Math.max(42, Math.min(76, nextWidth)));
-    };
-
-    const stopResizing = () => setIsResizing(false);
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', stopResizing);
-    document.body.classList.add('pw-resizing');
-
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', stopResizing);
-      document.body.classList.remove('pw-resizing');
-    };
-  }, [isResizing]);
+    if (chatThreadRef.current) chatThreadRef.current.scrollTop = chatThreadRef.current.scrollHeight;
+  }, [chatHistory, isProcessing, chatOpen]);
 
   const learnedDays = useMemo(
     () => new Set(journalEntries.map((entry) => entry.date).filter(Boolean)).size,
@@ -218,6 +153,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
           (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
         );
         await addEvents(scheduled);
+        if (scheduled.length && !Number.isNaN(new Date(scheduled[0].start).getTime())) setDate(new Date(scheduled[0].start));
 
         const scheduleSummary = scheduled.length
           ? scheduled
@@ -271,168 +207,47 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
     } finally { setSyncBusy(false); }
   };
 
-  const eventStyleGetter = (event) => {
-    if (event.conflict) {
-      return {
-        className: 'pw-event-conflict',
-        style: { backgroundColor: '#ff453a' },
-      };
-    }
-
-    if (event.kind === 'task') {
-      return {
-        className: 'pw-event-task',
-        style: { backgroundColor: '#5856d6' },
-      };
-    }
-
-    return {
-      className: 'pw-event-appointment',
-      style: { backgroundColor: '#0a84ff' },
-    };
+  const deleteSingleEvent = async id => {
+    setSyncBusy(true);
+    try {
+      await deleteEvents(userId, [id]);
+      ++loadSequence.current;
+      setEvents(previous => previous.filter(event => event.id !== id));
+      await refreshCloud();
+    } finally { setSyncBusy(false); }
   };
 
   const renderCalendar = () => (
-    <main className="pw-main-shell">
-      <div className="pw-split-layout" ref={splitRef}>
-        <section
-          className="pw-calendar-pane"
-          style={{ width: `${calendarWidth}%` }}
-        >
-          <div className="pw-panel-card pw-calendar-card">
-            <header className="pw-panel-header">
-              <div>
-                <p className="pw-eyebrow">Time Manager</p>
-                <h2 className="pw-panel-title">
-                  {user?.firstName ? `${user.firstName}'s Calendar` : 'My Calendar'}
-                </h2>
-                <p className="pw-panel-subtitle">
-                  {learnedDays < 7
-                    ? `Learning your routine: ${learnedDays}/7 journal days`
-                    : 'Personalized daily planning is unlocked'}
-                </p>
-              </div>
-
-              <button className="pw-clear-button" onClick={clearAllEvents} disabled={syncBusy || isProcessing}>
-                Clear
-              </button>
-            </header>
-
-            <div className="pw-calendar-wrap">
-              <Calendar
-                localizer={localizer}
-                events={events}
-                startAccessor="start"
-                endAccessor="end"
-                views={['month', 'week', 'day']}
-                view={view}
-                date={date}
-                onNavigate={setDate}
-                onView={setView}
-                eventPropGetter={eventStyleGetter}
-                components={{
-                  toolbar: CalendarToolbar,
-                  event: CalendarEvent,
-                }}
-                step={30}
-                timeslots={2}
-                min={new Date(1970, 0, 1, 7, 0, 0)}
-                max={new Date(1970, 0, 1, 22, 0, 0)}
-                scrollToTime={new Date(1970, 0, 1, 8, 0, 0)}
-                popup
-                style={{ height: '100%' }}
-              />
-            </div>
-          </div>
-        </section>
-
-        <div
-          className="pw-resizer"
-          role="separator"
-          aria-label="Resize calendar and chat"
-          onPointerDown={() => setIsResizing(true)}
-        >
-          <span />
+    <main className={'pwc-layout'+(chatOpen?'':' no-chat')}>
+      <CalendarWorkspace user={user} events={events} date={date} view={view}
+        setDate={setDate} setView={setView} learnedDays={learnedDays} membership={membership}
+        chatOpen={chatOpen} toggleChat={()=>setChatOpen(open=>!open)}
+        onAdd={event=>addEvents([event])} onDelete={deleteSingleEvent} onClear={clearAllEvents}
+        busy={syncBusy||isProcessing}/>
+      {chatOpen&&<aside className="pwc-chat" aria-label="AI scheduling assistant">
+        <header className="pwc-chat-head"><div className="pwc-chat-avatar">✦</div><div><h2>PlanWise AI</h2><p>Your scheduling assistant</p></div><button type="button" className="pwc-icon-btn" onClick={()=>setChatOpen(false)} aria-label="Hide AI assistant">×</button></header>
+        <div className="pwc-chat-scroll" ref={chatThreadRef}>
+          <div className="pwc-chat-intro">{new Date().toLocaleDateString([], {month:'short',day:'numeric'})}</div>
+          {chatHistory.map((message,index)=><div key={index} className={'pwc-chat-message '+message.sender}>
+            {message.sender==='assistant'&&<div className="pwc-chat-avatar">✦</div>}
+            <div className="pwc-chat-bubble">{message.text}</div>
+          </div>)}
+          {chatHistory.length===1&&!isProcessing&&<div className="pwc-suggestions">
+            {['Schedule a 30-minute meeting tomorrow at 10 AM','Find an hour for focused work this week','Add lunch with friends on Friday at noon'].map(prompt=><button key={prompt} type="button" onClick={()=>setInputText(prompt)}>{prompt}</button>)}
+          </div>}
+          {isProcessing&&<div className="pwc-chat-message assistant" role="status" aria-label="Planning"><div className="pwc-chat-avatar">✦</div><div className="pwc-chat-bubble"><div className="pwc-thinking-dots"><span/><span/><span/></div></div></div>}
         </div>
-
-        <aside className="pw-chat-pane">
-          <div className="pw-panel-card pw-chat-card">
-            <header className="pw-chat-header">
-              <div className="pw-chat-avatar">P</div>
-              <div>
-                <h3 className="pw-chat-title">PlanWise</h3>
-                <p className="pw-panel-subtitle">AI scheduling assistant</p>
-              </div>
-            </header>
-
-            <div className="pw-chat-thread">
-              {chatHistory.map((message, index) => (
-                <div
-                  key={index}
-                  className={`pw-message-row ${message.sender === 'user' ? 'user' : 'assistant'}`}
-                >
-                  {message.sender === 'assistant' && (
-                    <div className="pw-message-avatar">P</div>
-                  )}
-                  <div
-                    className={`pw-message-bubble ${message.sender === 'user' ? 'user' : 'assistant'}`}
-                  >
-                    {message.text}
-                  </div>
-                </div>
-              ))}
-
-              {isProcessing && (
-                <div className="pw-message-row assistant">
-                  <div className="pw-message-avatar">P</div>
-                  <div className="pw-message-bubble assistant pw-thinking">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </div>
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            <div className="pw-composer-area">
-              <div className="pw-composer">
-                <textarea
-                  className="pw-composer-input"
-                  rows="3"
-                  placeholder="Tell PlanWise what you need to do..."
-                  value={inputText}
-                  onChange={(event) => setInputText(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      event.preventDefault();
-                      handleSubmit();
-                    }
-                  }}
-                  disabled={isProcessing}
-                />
-
-                <div className="pw-composer-footer">
-                  <span className="pw-composer-hint">Enter to plan · Shift+Enter for a new line</span>
-                  <button
-                    className="pw-send-button"
-                    onClick={handleSubmit}
-                    disabled={isProcessing || syncBusy || !inputText.trim()}
-                    aria-label="Send plan request"
-                  >
-                    ↑
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
+        <div className="pwc-chat-compose"><div className="pwc-chat-input-wrap">
+          <textarea rows={3} aria-label="Describe your schedule" placeholder="Describe what you need to do…" value={inputText} onChange={event=>setInputText(event.target.value)}
+            onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleSubmit();}}} disabled={isProcessing}/>
+          <div className="pwc-chat-input-footer"><small>Enter to send · Shift+Enter for a new line</small><button type="button" onClick={handleSubmit} disabled={isProcessing||syncBusy||!inputText.trim()||!cloudReady} aria-label="Send plan request">↑</button></div>
+        </div></div>
+      </aside>}
     </main>
   );
 
   return (
-    <div className="pw-app-shell">
+    <div className="pwc-app">
       <SmartEventEntryHeader
         user={user}
         logoutUser={logoutUser}
