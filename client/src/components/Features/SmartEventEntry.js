@@ -63,7 +63,7 @@ function CalendarEvent({ event }) {
   );
 }
 
-function SmartEventEntry({ user, membership, logoutUser }) {
+function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   const userId = user.id;
   const loadSequence = useRef(0);
   const [cloudReady, setCloudReady] = useState(false);
@@ -436,6 +436,7 @@ function SmartEventEntry({ user, membership, logoutUser }) {
       <SmartEventEntryHeader
         user={user}
         logoutUser={logoutUser}
+        isAdmin={isAdmin}
         membership={membership}
         currentFeature={currentFeature}
         onFeatureChange={setCurrentFeature}
