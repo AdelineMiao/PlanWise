@@ -1,6 +1,15 @@
 import axios from 'axios';
+import { supabase } from './supabase';
 
 const API_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:4000/api';
+const http = axios.create({ timeout: 120000 });
+http.interceptors.request.use(async config => {
+  if (!supabase) throw new Error('Cloud authentication is not configured.');
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Please sign in again.');
+  config.headers.Authorization = 'Bearer ' + session.access_token;
+  return config;
+});
 
 function localIso(date = new Date()) {
   const offset = date.getTimezoneOffset();
@@ -36,7 +45,7 @@ function serializeEvent(event) {
 }
 
 const planRequest = async (text, events = []) => {
-  const response = await axios.post(`${API_URL}/plan-request`, {
+  const response = await http.post(`${API_URL}/plan-request`, {
     text,
     events: events.map(serializeEvent),
     referenceLocal: localIso(),
@@ -47,7 +56,7 @@ const planRequest = async (text, events = []) => {
 };
 
 const getDailySuggestions = async ({ journalEntries, events, today }) => {
-  const response = await axios.post(`${API_URL}/daily-suggestions`, {
+  const response = await http.post(`${API_URL}/daily-suggestions`, {
     journalEntries,
     events: events.map(serializeEvent),
     today,
@@ -59,21 +68,24 @@ const getDailySuggestions = async ({ journalEntries, events, today }) => {
 };
 
 const createCheckoutSession = async (plan) => {
-  const response = await axios.post(`${API_URL}/create-checkout-session`, { plan });
+  const response = await http.post(`${API_URL}/create-checkout-session`, { plan });
   return response.data;
 };
 
 const verifyCheckoutSession = async (sessionId) => {
-  const response = await axios.get(`${API_URL}/checkout-session/${sessionId}`);
+  const response = await http.get(`${API_URL}/checkout-session/${sessionId}`);
   return response.data;
 };
 
 const health = async () => {
-  const response = await axios.get(`${API_URL}/health`);
+  const response = await http.get(`${API_URL}/health`);
   return response.data;
 };
 
+const getMembership = async () => (await http.get(API_URL + '/membership')).data;
+
 const api = {
+  getMembership,
   planRequest,
   getDailySuggestions,
   createCheckoutSession,

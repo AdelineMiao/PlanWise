@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, onFeatureChange }) {
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logoutUser();
-    navigate('/');
+  const handleLogout = async () => {
+    try { await logoutUser(); navigate('/'); }
+    catch (err) { window.alert('Could not sign out. Please try again.'); }
   };
 
   const features = [

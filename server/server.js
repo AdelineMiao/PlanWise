@@ -3,10 +3,12 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const stripeFactory = require('stripe');
+const cloud = require('./cloud');
+const { billingController } = require('./billing');
 
 const app = express();
 const port = process.env.PORT || 4000;
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+const clientUrl = (process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const aiProvider = (process.env.AI_PROVIDER || 'openai').toLowerCase();
 const aiBaseUrl = (process.env.AI_BASE_URL || (
   aiProvider === 'deepseek'
@@ -31,12 +33,14 @@ app.use(cors({
   origin: clientUrl,
   credentials: true,
 }));
-app.use(express.json({ limit: '1mb' }));
-
 const PRICE_IDS = {
   premium: process.env.STRIPE_PRICE_ID_MONTHLY || '',
   lifetime: process.env.STRIPE_PRICE_ID_LIFETIME || '',
 };
+const billing = billingController(stripe, PRICE_IDS, clientUrl);
+// Stripe signature verification needs the raw request body, before JSON parsing.
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), billing.webhook);
+app.use(express.json({ limit: '1mb' }));
 
 function pad(value) {
   return String(value).padStart(2, '0');
@@ -771,7 +775,7 @@ const suggestionsSchema = {
   required: ['summary', 'suggestions'],
 };
 
-app.get('/api/ai-diagnostic', async (req, res) => {
+app.get('/api/ai-diagnostic', cloud.requireUser, cloud.consumeAiQuota, async (req, res) => {
   if (!aiApiKey) {
     return res.status(503).json({
       ok: false,
@@ -820,18 +824,28 @@ app.get('/api/health', (req, res) => {
     aiProvider,
     aiBaseUrl,
     stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+    stripeWebhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+    cloudConfigured: cloud.configured,
+    checkoutEnabled: billing.enabled(),
     model: aiModel,
   });
 });
 
-app.post('/api/plan-request', async (req, res) => {
+app.get('/api/membership', cloud.requireUser, async (req, res) => {
+  try {
+    return res.json({ plan: await cloud.getMembership(req.user.id) });
+  } catch (error) {
+    return res.status(503).json({ error: 'Membership service unavailable.' });
+  }
+});
+app.post('/api/plan-request', cloud.requireUser, cloud.consumeAiQuota, async (req, res) => {
   const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
   const referenceLocal = req.body.referenceLocal || '';
   const timezone = req.body.timezone || 'local';
   const existingEvents = Array.isArray(req.body.events) ? req.body.events : [];
 
-  if (!text) {
-    return res.status(400).json({ error: 'text is required' });
+  if (!text || text.length > 4000 || existingEvents.length > 1000) {
+    return res.status(400).json({ error: 'Provide a request of up to 4,000 characters and at most 1,000 calendar items.' });
   }
 
   const instructions = [
@@ -908,15 +922,25 @@ app.post('/api/plan-request', async (req, res) => {
   });
 });
 
-app.post('/api/daily-suggestions', async (req, res) => {
-  const journalEntries = Array.isArray(req.body.journalEntries)
-    ? req.body.journalEntries
-    : [];
+app.post('/api/daily-suggestions', cloud.requireUser, cloud.requirePremium, cloud.consumeAiQuota, async (req, res) => {
+  // Never trust a client-supplied membership or journal day count.
+  // Read recent journal data for the authenticated user from the database.
+  let journalEntries;
+  try {
+    const { data, error } = await cloud.admin.from('planwise_journal')
+      .select('journal_date,data').eq('user_id', req.user.id)
+      .order('journal_date', { ascending: false }).limit(14);
+    if (error) throw error;
+    journalEntries = data.map(row => ({ ...row.data, date: row.journal_date }));
+  } catch (error) {
+    return res.status(503).json({ error: 'Could not load your journal.' });
+  }
   const events = Array.isArray(req.body.events) ? req.body.events : [];
   const today = req.body.today || '';
   const referenceLocal = req.body.referenceLocal || (today ? today + 'T08:00:00' : '');
   const timezone = req.body.timezone || 'local';
 
+  if (events.length > 1000) return res.status(400).json({ error: 'Too many calendar items.' });
   const uniqueDays = new Set(journalEntries.map((entry) => entry.date).filter(Boolean));
   if (uniqueDays.size < 7) {
     return res.status(400).json({
@@ -1015,64 +1039,8 @@ app.post('/api/daily-suggestions', async (req, res) => {
   });
 });
 
-app.post('/api/create-checkout-session', async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({ error: 'Stripe is not configured on the server.' });
-  }
-
-  const plan = req.body.plan;
-  if (!['premium', 'lifetime'].includes(plan)) {
-    return res.status(400).json({ error: 'Invalid plan.' });
-  }
-
-  const priceId = PRICE_IDS[plan];
-  if (!priceId) {
-    return res.status(500).json({ error: 'Stripe price ID is missing for ' + plan + '.' });
-  }
-
-  try {
-    const session = await stripe.checkout.sessions.create({
-      mode: plan === 'premium' ? 'subscription' : 'payment',
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url:
-        clientUrl +
-        '/payment/success?session_id={CHECKOUT_SESSION_ID}&plan=' +
-        encodeURIComponent(plan),
-      cancel_url: clientUrl + '/membership',
-      metadata: { plan },
-    });
-
-    return res.json({
-      sessionId: session.id,
-      url: session.url,
-    });
-  } catch (error) {
-    console.error('Stripe checkout session failed:', error);
-    return res.status(500).json({ error: error.message });
-  }
-});
-
-app.get('/api/checkout-session/:sessionId', async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({ error: 'Stripe is not configured on the server.' });
-  }
-
-  try {
-    const session = await stripe.checkout.sessions.retrieve(req.params.sessionId);
-    return res.json({
-      id: session.id,
-      status: session.status,
-      paymentStatus: session.payment_status,
-      plan: session.metadata && session.metadata.plan ? session.metadata.plan : '',
-      verified:
-        session.status === 'complete' &&
-        (session.payment_status === 'paid' || session.mode === 'subscription'),
-    });
-  } catch (error) {
-    console.error('Stripe session verification failed:', error);
-    return res.status(500).json({ error: error.message });
-  }
-});
+app.post('/api/create-checkout-session', cloud.requireUser, billing.createSession);
+app.get('/api/checkout-session/:sessionId', cloud.requireUser, billing.verifySession);
 
 app.listen(port, () => {
   console.log('PlanWise server running on port ' + port);

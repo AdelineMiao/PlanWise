@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-function MembershipSelection({ updateMembership }) {
+function MembershipSelection({ membership }) {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const navigate = useNavigate();
 
@@ -49,13 +49,12 @@ function MembershipSelection({ updateMembership }) {
     if (!selectedPlan) return;
 
     if (selectedPlan === 'basic') {
-      updateMembership('basic');
       navigate('/smart-event-entry');
       return;
     }
 
-    updateMembership(selectedPlan);
-    navigate('/payment');
+    if (membership !== 'basic') return;
+    navigate('/payment?plan=' + encodeURIComponent(selectedPlan));
   };
 
   return (
@@ -114,10 +113,11 @@ function MembershipSelection({ updateMembership }) {
         </div>
 
         <div className="mt-10 text-center">
+          {membership !== 'basic' && <p className="mb-4 text-sm text-gray-600">You already have a paid membership.</p>}
           <button
             className={`btn btn-primary px-8 py-3 ${!selectedPlan ? 'cursor-not-allowed opacity-50' : ''}`}
             onClick={handleContinue}
-            disabled={!selectedPlan}
+            disabled={!selectedPlan || (membership !== 'basic' && selectedPlan !== 'basic')}
           >
             Continue
           </button>

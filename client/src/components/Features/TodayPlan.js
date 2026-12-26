@@ -19,6 +19,7 @@ function TodayPlan({ events, journalEntries, onAddEvents, membership }) {
   const [summary, setSummary] = useState('');
   const [scheduledEvents, setScheduledEvents] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState('');
 
   const unlocked = learnedDays >= 7;
@@ -51,10 +52,15 @@ function TodayPlan({ events, journalEntries, onAddEvents, membership }) {
     }
   };
 
-  const addAll = () => {
-    if (!scheduledEvents.length) return;
-    onAddEvents(scheduledEvents);
-    setMessage('Today plan added to your calendar.');
+  const addAll = async () => {
+    if (!scheduledEvents.length || adding || premiumLocked) return;
+    setAdding(true);
+    try {
+      await onAddEvents(scheduledEvents);
+      setScheduledEvents([]);
+      setMessage('Today plan added to your calendar.');
+    } catch (error) { setMessage('Could not save the plan to your calendar. Try again.'); }
+    finally { setAdding(false); }
   };
 
   return (
@@ -157,7 +163,7 @@ function TodayPlan({ events, journalEntries, onAddEvents, membership }) {
                       {scheduledEvents.length} suggestion(s) found open calendar time.
                     </p>
                   </div>
-                  <button className="btn btn-primary" onClick={addAll}>Add all to Calendar</button>
+                  <button className="btn btn-primary" onClick={addAll} disabled={adding || premiumLocked}>{adding ? "Saving..." : "Add all to Calendar"}</button>
                 </div>
               </div>
             )}
