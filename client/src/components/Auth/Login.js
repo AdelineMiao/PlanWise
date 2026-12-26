@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../Services/supabase';
+import { LegalLinks } from '../Legal/LegalPage';
 
 function Login({ loginUser }) {
   const [email, setEmail] = useState('');
@@ -116,6 +117,7 @@ function Login({ loginUser }) {
             </p>
           </div>
         </form>
+        <LegalLinks newTab/>
       </div>
     </div>
   );

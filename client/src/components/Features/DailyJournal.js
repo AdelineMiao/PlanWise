@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../Services/openAIservice';
+import { LegalLinks } from '../Legal/LegalPage';
 import { journalDay, shiftDay, journalRange, calendarSummary, duration } from './journalData';
 import './DailyJournal.css';
 
@@ -156,7 +157,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
       <div className="dj-connection-actions">{connection.connected?<><button disabled={!connection.configured||syncing||connectionBusy} onClick={()=>sync(true)} type="button" className="dj-light-btn">{syncing?'Syncing…':'↻ Sync now'}</button><button disabled={connectionBusy} onClick={disconnect} type="button" className="dj-link">Disconnect</button></>:<button disabled={connection.loading||connectionBusy} onClick={()=>setShowConsent(s=>!s)} type="button" className="dj-light-btn">{connectionBusy?'Connecting…':'Connect Oura'}</button>}</div>
     </section>
     {connectionError&&<div className="dj-notice" role="status">{connectionError}</div>}
-    {showConsent&&!connection.connected&&<section className="dj-consent dj-card"><h3>Connect your Oura account</h3><p>PlanWise requests read-only daily summaries. Measurements are retrieved while this page is open and are not saved in your journal or sent to AI. You can disconnect at any time.</p>
+    {showConsent&&!connection.connected&&<section className="dj-consent dj-card"><h3>Connect your Oura account</h3><p>PlanWise requests read-only daily summaries. Measurements are retrieved while this page is open and are not saved in your journal or sent to AI. You can disconnect at any time. Read our <a href="/privacy#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Privacy Policy</a> and <a href="/terms#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Terms of Service</a> before authorizing.</p>
       {!connection.configured&&<p className="dj-notice">Oura integration is not configured on this server yet.</p>}
       <div className="dj-actions"><button className="dj-secondary" onClick={()=>setShowConsent(false)}>Cancel</button><button className="dj-primary" disabled={!connection.configured||connectionBusy} onClick={connect}>Continue to Oura</button></div></section>}
     <div className="dj-section-head"><div><h2>Health overview</h2><p>Daily measurements from Oura</p></div><div className="dj-segments" aria-label="Trend interval">{[7,30].map(p=><button key={p} type="button" aria-pressed={period===p} className={period===p?'selected':''} onClick={()=>setPeriod(p)}>{p}D</button>)}</div></div>
@@ -197,7 +198,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
         <section className="dj-card dj-history"><h2>Recent journal</h2>{entries.length?<ul>{entries.slice(0,7).map(entry=><li key={entry.date}><button type="button" className={selected===entry.date?'selected':''} onClick={()=>changeDay(entry.date)}><span>{MOODS.find(m=>m.id===entry.mood)?.emoji||'—'}</span><div><b>{new Date(entry.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</b><small>{entry.reflection||entry.tomorrowFocus||'Check-in'}</small></div><span>›</span></button></li>)}</ul>:<p>No entries yet. Your check-ins will appear here.</p>}</section>
       </aside>
     </section>
-    <footer className="dj-foot">Oura measurements are informational, not a medical assessment. Health data is never used to change your calendar automatically.</footer>
+    <footer className="dj-foot">Oura measurements are informational, not a medical assessment. Health data is never used to change your calendar automatically.<LegalLinks newTab/></footer>
   </div></main>;
 }
 export default DailyJournal;

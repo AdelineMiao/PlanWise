@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
 import AdminDashboard from './components/Admin/AdminDashboard';
 import HomePage from './components/HomePage';
+import LegalPage from './components/Legal/LegalPage';
 import Login from './components/Auth/Login';
 import CreateAccount from './components/Auth/CreateAccount';
 import ResetPassword from './components/Auth/ResetPassword';
@@ -12,7 +13,7 @@ import PaymentSuccess from './components/Payment/PaymentSuccess';
 import { supabase } from './Services/supabase';
 import api from './Services/openAIservice';
 
-function App() {
+function AccountApp() {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [entitlement, setEntitlement] = useState(null);
@@ -104,7 +105,6 @@ function App() {
   } : null;
 
   return (
-    <Router>
       <Routes>
         <Route path="/" element={user ? <Navigate to="/smart-event-entry" replace /> : <HomePage />} />
         <Route path="/login" element={user ? <Navigate to="/smart-event-entry" replace /> : <Login loginUser={setSession} />} />
@@ -127,7 +127,15 @@ function App() {
           : <Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Router>
   );
+}
+// Public legal pages are outside the authentication boundary. They must
+// remain available to signed-out visitors, even during a cloud setup outage.
+function App() {
+  return <Router><Routes>
+    <Route path="/privacy" element={<LegalPage key="privacy" type="privacy"/>}/>
+    <Route path="/terms" element={<LegalPage key="terms" type="terms"/>}/>
+    <Route path="*" element={<AccountApp/>}/>
+  </Routes></Router>;
 }
 export default App;

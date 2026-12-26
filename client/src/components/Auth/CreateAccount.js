@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../Services/supabase';
+import { LegalLinks, LEGAL_VERSION } from '../Legal/LegalPage';
 
 function CreateAccount({ loginUser }) {
   const [firstName, setFirstName] = useState('');
@@ -8,6 +9,7 @@ function CreateAccount({ loginUser }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,13 +22,14 @@ function CreateAccount({ loginUser }) {
     if (!firstName.trim() || !lastName.trim() || !email.trim() || password.length < 8) {
       setError('Complete every field. Your password must have at least 8 characters.'); return;
     }
+    if (!acceptedTerms) { setError('Please accept the Terms of Service and acknowledge the Privacy Policy.'); return; }
     if (password !== confirmPassword) { setError('Passwords do not match'); return; }
     setBusy(true);
     try {
       const { data, error: authError } = await supabase.auth.signUp({
         email: email.trim(), password,
         options: {
-          data: { firstName: firstName.trim(), lastName: lastName.trim() },
+          data: { firstName: firstName.trim(), lastName: lastName.trim(), termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date().toISOString() },
           emailRedirectTo: window.location.origin + '/smart-event-entry',
         },
       });
@@ -143,6 +146,10 @@ function CreateAccount({ loginUser }) {
             </div>
           </div>
 
+          <label className="flex items-start gap-2 text-sm text-gray-600">
+            <input aria-label="Accept Terms of Service and acknowledge Privacy Policy" type="checkbox" required checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} className="mt-1"/>
+            <span>I agree to the <a className="underline text-primary" href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and acknowledge the <a className="underline text-primary" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+          </label>
           <div>
             <button
               type="submit"
@@ -165,6 +172,7 @@ function CreateAccount({ loginUser }) {
             </p>
           </div>
         </form>
+        <LegalLinks newTab/>
       </div>
     </div>
   );

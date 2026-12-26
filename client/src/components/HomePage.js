@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { LegalLinks } from './Legal/LegalPage';
 
 function HomePage() {
 
@@ -55,6 +56,7 @@ function HomePage() {
           </article>
         </div>
       </section>
+      <footer className="pw-legal-footer"><span>© {new Date().getFullYear()} PlanWise</span><LegalLinks/></footer>
     </div>
   );
 }

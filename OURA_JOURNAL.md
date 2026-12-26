@@ -84,3 +84,29 @@ Official docs:
 - https://cloud.ouraring.com/docs/authentication
 - https://cloud.ouraring.com/v2/docs
 - https://cloud.ouraring.com/legal/api-agreement
+
+## Public legal pages for the Oura Application
+Once the frontend has deployed this revision, open both URLs in an incognito
+window and check that no login is required:
+- Privacy Policy: https://planwise-v2.onrender.com/privacy
+- Terms of Service: https://planwise-v2.onrender.com/terms
+
+The pages use the owner-approved public support email. Review these drafts for
+the actual operating entity, jurisdiction, vendor retention and billing terms
+before public launch. The signup checkbox stores the published version and
+client-provided acceptance timestamp as account metadata; this is not an
+immutable legal audit record. Existing users are not forced to reaccept.
+
+Operator checklist:
+- Monitor the published support mailbox. Verify identity before processing
+  account/privacy requests; never request passwords or authentication tokens.
+- For an Oura data deletion request, stop access and delete the connection
+  credentials immediately where possible and within the 72-hour deadline.
+  Measurements are not stored in the application database; verify that provider
+  logs/backups do not contain them and handle any retained copies appropriately.
+- Handle account closure and applicable subscription termination promptly,
+  including Oura disconnection/deletion and separate Stripe cancellation where
+  relevant. The current application has no self-service account-deletion UI.
+- Review applicable privacy and health-data laws, security incident procedures,
+  provider agreements, retention and location requirements, and Oura production
+  review. The page drafts do not establish legal compliance by themselves.
