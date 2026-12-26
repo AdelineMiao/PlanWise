@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import moment from 'moment';
@@ -6,6 +6,7 @@ import SmartEventEntryHeader from './SmartEventEntryHeader';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
+import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry } from '../../Services/supabase';
 
 const localizer = momentLocalizer(moment);
 
@@ -63,8 +64,11 @@ function CalendarEvent({ event }) {
 }
 
 function SmartEventEntry({ user, membership, logoutUser }) {
-  const eventKey = `events_${user.username}`;
-  const journalKey = `journal_${user.username}`;
+  const userId = user.id;
+  const loadSequence = useRef(0);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudError, setCloudError] = useState('');
+  const [syncBusy, setSyncBusy] = useState(false);
   const splitRef = useRef(null);
   const chatEndRef = useRef(null);
 
@@ -84,31 +88,33 @@ function SmartEventEntry({ user, membership, logoutUser }) {
   const [calendarWidth, setCalendarWidth] = useState(64);
   const [isResizing, setIsResizing] = useState(false);
 
-  useEffect(() => {
+  const refreshCloud = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     try {
-      const savedEvents = JSON.parse(localStorage.getItem(eventKey) || '[]');
-      setEvents(savedEvents.map((event, index) => toCalendarEvent(event, `saved-${index}`)));
+      const data = await loadWorkspace(userId);
+      if (loadSequence.current !== sequence) return;
+      setEvents(data.events.map(event => toCalendarEvent(event)));
+      setJournalEntries(data.journalEntries);
+      setCloudReady(true);
+      setCloudError('');
     } catch (error) {
-      console.error('Could not load saved events:', error);
-      setEvents([]);
+      if (loadSequence.current !== sequence) return;
+      setCloudError('Could not sync your data. Check your connection and retry.');
     }
+  }, [userId]);
 
-    try {
-      const savedJournal = JSON.parse(localStorage.getItem(journalKey) || '[]');
-      setJournalEntries(Array.isArray(savedJournal) ? savedJournal : []);
-    } catch (error) {
-      console.error('Could not load journal:', error);
-      setJournalEntries([]);
-    }
-  }, [eventKey, journalKey]);
+  const invalidateCloud = useCallback(() => { ++loadSequence.current; }, []);
 
   useEffect(() => {
-    localStorage.setItem(eventKey, JSON.stringify(events));
-  }, [events, eventKey]);
-
-  useEffect(() => {
-    localStorage.setItem(journalKey, JSON.stringify(journalEntries));
-  }, [journalEntries, journalKey]);
+    refreshCloud();
+    const timer = window.setInterval(refreshCloud, 20000);
+    window.addEventListener('focus', refreshCloud);
+    return () => {
+      invalidateCloud();
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshCloud);
+    };
+  }, [refreshCloud, invalidateCloud]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -141,41 +147,49 @@ function SmartEventEntry({ user, membership, logoutUser }) {
     [journalEntries]
   );
 
-  const addEvents = (incoming) => {
-    const now = Date.now();
+  const addEvents = async (incoming) => {
     const normalized = incoming
-      .map((event, index) => toCalendarEvent(event, `ai-${now}-${index}`))
-      .filter((event) => !Number.isNaN(event.start.getTime()) && !Number.isNaN(event.end.getTime()));
-
-    setEvents((previous) => [...previous, ...normalized]);
+      .map(event => toCalendarEvent({ ...event, id: window.crypto.randomUUID() }))
+      .filter(event => !Number.isNaN(event.start.getTime()) && !Number.isNaN(event.end.getTime()));
+    if (!normalized.length) return;
+    setSyncBusy(true);
+    try {
+      await insertEvents(userId, normalized);
+      ++loadSequence.current;
+      setEvents(previous => {
+        const ids = new Set(previous.map(event => event.id));
+        return [...previous, ...normalized.filter(event => !ids.has(event.id))];
+      });
+      setCloudError('');
+      await refreshCloud();
+    } finally { setSyncBusy(false); }
   };
 
-  const saveJournal = (entry) => {
-    setJournalEntries((previous) => {
-      const withoutToday = previous.filter((item) => item.date !== entry.date);
-      return [entry, ...withoutToday].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    });
+  const saveJournal = async (entry) => {
+    await saveJournalEntry(userId, entry);
+    ++loadSequence.current;
+    setJournalEntries(previous => [entry, ...previous.filter(item => item.date !== entry.date)]
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))));
+    await refreshCloud();
   };
 
-  const cancelMatching = (query) => {
+  const cancelMatching = async (query) => {
     const normalized = query.toLowerCase().trim();
     if (!normalized) return 0;
-
-    const matching = events.filter((event) =>
-      event.title.toLowerCase().includes(normalized) ||
-      normalized.includes(event.title.toLowerCase())
-    );
-
+    const matching = events.filter(event => event.title.toLowerCase().includes(normalized) ||
+      normalized.includes(event.title.toLowerCase()));
     if (!matching.length) return 0;
-
-    const ids = new Set(matching.map((event) => event.id));
-    setEvents((previous) => previous.filter((event) => !ids.has(event.id)));
+    const ids = new Set(matching.map(event => event.id));
+    await deleteEvents(userId, [...ids]);
+    ++loadSequence.current;
+    setEvents(previous => previous.filter(event => !ids.has(event.id)));
+    await refreshCloud();
     return matching.length;
   };
 
   const handleSubmit = async () => {
     const message = inputText.trim();
-    if (!message || isProcessing) return;
+    if (!message || isProcessing || syncBusy || !cloudReady) return;
 
     setChatHistory((previous) => [...previous, { sender: 'user', text: message }]);
     setInputText('');
@@ -189,7 +203,7 @@ function SmartEventEntry({ user, membership, logoutUser }) {
       }
 
       if (result.action === 'cancel') {
-        const count = cancelMatching(result.cancellation_query || message);
+        const count = await cancelMatching(result.cancellation_query || message);
         setChatHistory((previous) => [
           ...previous,
           {
@@ -203,7 +217,7 @@ function SmartEventEntry({ user, membership, logoutUser }) {
         const scheduled = (result.scheduled_events || []).slice().sort(
           (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
         );
-        addEvents(scheduled);
+        await addEvents(scheduled);
 
         const scheduleSummary = scheduled.length
           ? scheduled
@@ -241,12 +255,20 @@ function SmartEventEntry({ user, membership, logoutUser }) {
     }
   };
 
-  const clearAllEvents = () => {
-    setEvents([]);
-    setChatHistory((previous) => [
-      ...previous,
-      { sender: 'assistant', text: 'All calendar items have been cleared.' },
-    ]);
+  const clearAllEvents = async () => {
+    if (!events.length || syncBusy || isProcessing || !window.confirm('Delete all currently loaded calendar events from your account?')) return;
+    setSyncBusy(true);
+    try {
+      const ids = new Set(events.map(event => event.id));
+      await deleteEvents(userId, [...ids]);
+      ++loadSequence.current;
+      setEvents(previous => previous.filter(event => !ids.has(event.id)));
+      setChatHistory(previous => [...previous, { sender: 'assistant', text: 'Calendar items cleared.' }]);
+      await refreshCloud();
+    } catch (error) {
+      setCloudError('Could not clear all items. Refresh your calendar and try again.');
+      await refreshCloud();
+    } finally { setSyncBusy(false); }
   };
 
   const eventStyleGetter = (event) => {
@@ -291,7 +313,7 @@ function SmartEventEntry({ user, membership, logoutUser }) {
                 </p>
               </div>
 
-              <button className="pw-clear-button" onClick={clearAllEvents}>
+              <button className="pw-clear-button" onClick={clearAllEvents} disabled={syncBusy || isProcessing}>
                 Clear
               </button>
             </header>
@@ -395,7 +417,7 @@ function SmartEventEntry({ user, membership, logoutUser }) {
                   <button
                     className="pw-send-button"
                     onClick={handleSubmit}
-                    disabled={isProcessing || !inputText.trim()}
+                    disabled={isProcessing || syncBusy || !inputText.trim()}
                     aria-label="Send plan request"
                   >
                     ↑
@@ -419,11 +441,12 @@ function SmartEventEntry({ user, membership, logoutUser }) {
         onFeatureChange={setCurrentFeature}
       />
 
-      {currentFeature === 'calendar' && renderCalendar()}
-      {currentFeature === 'journal' && (
+      {(cloudError || !cloudReady) && <div className="bg-amber-50 p-3 text-sm text-amber-900">{cloudError || 'Loading your cloud calendar and journal…'} <button className="underline" onClick={refreshCloud}>Retry sync</button></div>}
+      {cloudReady && currentFeature === 'calendar' && renderCalendar()}
+      {cloudReady && currentFeature === 'journal' && (
         <DailyJournal entries={journalEntries} onSave={saveJournal} />
       )}
-      {currentFeature === 'today' && (
+      {cloudReady && currentFeature === 'today' && (
         <TodayPlan
           events={events}
           journalEntries={journalEntries}
