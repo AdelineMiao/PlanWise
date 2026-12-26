@@ -5,7 +5,7 @@ import SmartEventEntryHeader from './SmartEventEntryHeader';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
-import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry } from '../../Services/supabase';
+import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry, createCategory, updateCategory, deleteCategory, changeEventCategory } from '../../Services/supabase';
 
 function toCalendarEvent(event, fallbackId) {
   return {
@@ -19,6 +19,8 @@ function toCalendarEvent(event, fallbackId) {
     notes: event.notes || '',
     conflict: Boolean(event.conflict),
     source: event.source || 'user',
+    categoryId: event.categoryId || null,
+    categoryName: event.categoryName || '',
   };
 }
 
@@ -31,13 +33,14 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   const chatThreadRef = useRef(null);
 
   const [events, setEvents] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [journalEntries, setJournalEntries] = useState([]);
   const [inputText, setInputText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [chatHistory, setChatHistory] = useState([
     {
       sender: 'assistant',
-      text: 'Tell me what is on your plate. I can add appointments, split multiple tasks, respect deadlines, and detect calendar conflicts.',
+      text: 'Tell me what is on your plate. I can plan appointments and tasks, respect deadlines, and automatically organize them into your categories.',
     },
   ]);
   const [view, setView] = useState('week');
@@ -52,6 +55,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
       if (loadSequence.current !== sequence) return;
       setEvents(data.events.map(event => toCalendarEvent(event)));
       setJournalEntries(data.journalEntries);
+      setCategories(data.categories);
       setCloudReady(true);
       setCloudError('');
     } catch (error) {
@@ -86,17 +90,22 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
     const normalized = incoming
       .map(event => toCalendarEvent({ ...event, id: window.crypto.randomUUID() }))
       .filter(event => !Number.isNaN(event.start.getTime()) && !Number.isNaN(event.end.getTime()));
-    if (!normalized.length) return;
+    if (!normalized.length) return [];
     setSyncBusy(true);
     try {
-      await insertEvents(userId, normalized);
+      const assignments = await insertEvents(userId, normalized);
+      const saved = normalized.map(event => {
+        const assignment = assignments.find(row=>row.event_id===event.id);
+        return {...event,categoryId:assignment?.category_id||null,categoryName:assignment?.category_name||''};
+      });
       ++loadSequence.current;
       setEvents(previous => {
         const ids = new Set(previous.map(event => event.id));
-        return [...previous, ...normalized.filter(event => !ids.has(event.id))];
+        return [...previous, ...saved.filter(event => !ids.has(event.id))];
       });
       setCloudError('');
       await refreshCloud();
+      return saved;
     } finally { setSyncBusy(false); }
   };
 
@@ -152,14 +161,14 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
         const scheduled = (result.scheduled_events || []).slice().sort(
           (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
         );
-        await addEvents(scheduled);
+        const saved = await addEvents(scheduled);
         if (scheduled.length && !Number.isNaN(new Date(scheduled[0].start).getTime())) setDate(new Date(scheduled[0].start));
 
-        const scheduleSummary = scheduled.length
-          ? scheduled
+        const scheduleSummary = saved.length
+          ? saved
               .map((item) => {
                 const start = new Date(item.start);
-                return `• ${item.title} — ${start.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+                return `• ${item.title} — ${start.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} [${item.categoryName || 'Uncategorized'}]`;
               })
               .join('\n')
           : '';
@@ -217,12 +226,45 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
     } finally { setSyncBusy(false); }
   };
 
+  const saveCategory = async (id, details) => {
+    setSyncBusy(true);
+    try {
+      const category = id ? await updateCategory(userId, id, details) : await createCategory(userId, details);
+      ++loadSequence.current;
+      setCategories(prev=>[...prev.filter(c=>c.id!==category.id),category].sort((a,b)=>a.name.localeCompare(b.name)));
+      await refreshCloud();
+      return category;
+    } finally { setSyncBusy(false); }
+  };
+
+  const removeCategory = async id => {
+    setSyncBusy(true);
+    try {
+      await deleteCategory(userId,id);
+      ++loadSequence.current;
+      setCategories(prev=>prev.filter(c=>c.id!==id));
+      setEvents(prev=>prev.map(e=>e.categoryId===id?{...e,categoryId:null,categoryName:''}:e));
+      await refreshCloud();
+    } finally { setSyncBusy(false); }
+  };
+
+  const assignCategory = async (eventId,categoryId) => {
+    setSyncBusy(true);
+    try {
+      await changeEventCategory(userId,eventId,categoryId);
+      ++loadSequence.current;
+      setEvents(prev=>prev.map(e=>e.id===eventId?{...e,categoryId:categoryId||null}:e));
+      await refreshCloud();
+    } finally { setSyncBusy(false); }
+  };
+
   const renderCalendar = () => (
     <main className={'pwc-layout'+(chatOpen?'':' no-chat')}>
-      <CalendarWorkspace user={user} events={events} date={date} view={view}
+      <CalendarWorkspace user={user} events={events} categories={categories} date={date} view={view}
         setDate={setDate} setView={setView} learnedDays={learnedDays} membership={membership}
         chatOpen={chatOpen} toggleChat={()=>setChatOpen(open=>!open)}
         onAdd={event=>addEvents([event])} onDelete={deleteSingleEvent} onClear={clearAllEvents}
+        onSaveCategory={saveCategory} onDeleteCategory={removeCategory} onAssignCategory={assignCategory}
         busy={syncBusy||isProcessing}/>
       {chatOpen&&<aside className="pwc-chat" aria-label="AI scheduling assistant">
         <header className="pwc-chat-head"><div className="pwc-chat-avatar">✦</div><div><h2>PlanWise AI</h2><p>Your scheduling assistant</p></div><button type="button" className="pwc-icon-btn" onClick={()=>setChatOpen(false)} aria-label="Hide AI assistant">×</button></header>
@@ -233,7 +275,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
             <div className="pwc-chat-bubble">{message.text}</div>
           </div>)}
           {chatHistory.length===1&&!isProcessing&&<div className="pwc-suggestions">
-            {['Schedule a 30-minute meeting tomorrow at 10 AM','Find an hour for focused work this week','Add lunch with friends on Friday at noon'].map(prompt=><button key={prompt} type="button" onClick={()=>setInputText(prompt)}>{prompt}</button>)}
+            {['Schedule my statistics homework tomorrow for 2 hours','My essay submission deadline is Friday at 5 PM','Add lunch with friends on Friday at noon'].map(prompt=><button key={prompt} type="button" onClick={()=>setInputText(prompt)}>{prompt}</button>)}
           </div>}
           {isProcessing&&<div className="pwc-chat-message assistant" role="status" aria-label="Planning"><div className="pwc-chat-avatar">✦</div><div className="pwc-chat-bubble"><div className="pwc-thinking-dots"><span/><span/><span/></div></div></div>}
         </div>
