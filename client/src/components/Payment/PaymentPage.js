@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../Services/openAIservice';
 
-function PaymentPage({ membership }) {
+function PaymentPage() {
+  const [params] = useSearchParams();
+  const membership = params.get('plan');
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -64,7 +66,7 @@ function PaymentPage({ membership }) {
           <button
             className={`btn btn-primary w-full py-3 ${processing ? 'cursor-not-allowed opacity-50' : ''}`}
             onClick={checkout}
-            disabled={processing}
+            disabled={processing || !['premium', 'lifetime'].includes(membership)}
           >
             {processing ? 'Opening Stripe...' : 'Continue to Stripe Checkout'}
           </button>
