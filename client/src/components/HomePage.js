@@ -1,14 +1,7 @@
-import React, { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 
 function HomePage() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (localStorage.getItem('user')) {
-      navigate('/smart-event-entry');
-    }
-  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-gray-50">
