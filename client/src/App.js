@@ -16,7 +16,7 @@ function App() {
   const [ready, setReady] = useState(false);
   const [entitlement, setEntitlement] = useState(null);
   const userId = session?.user?.id;
-  const membership = entitlement?.userId === userId ? entitlement.plan : 'basic';
+  const membership = userId && entitlement?.userId === userId ? entitlement.plan : 'basic';
 
   useEffect(() => {
     // Retire the insecure demo identity and browser-wide membership flags.
