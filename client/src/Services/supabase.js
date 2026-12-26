@@ -97,3 +97,12 @@ export async function saveJournalEntry(userId, entry) {
   }, { onConflict: 'user_id,journal_date' });
   if (error) throw error;
 }
+
+export async function rescheduleEventTime(event,start,end,ackIds=[]) {
+  const {data,error}=await requireClient().rpc('planwise_reschedule_event',{
+    p_event_id:event.id,p_expected_start:event.start.toISOString(),p_expected_end:event.end.toISOString(),
+    p_start:start.toISOString(),p_end:end.toISOString(),p_acknowledged_conflict_ids:ackIds,
+  });
+  if(error)throw error;
+  return data;
+}

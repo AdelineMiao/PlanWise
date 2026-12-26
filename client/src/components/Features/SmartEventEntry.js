@@ -5,7 +5,7 @@ import SmartEventEntryHeader from './SmartEventEntryHeader';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
-import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry, createCategory, updateCategory, deleteCategory, changeEventCategory } from '../../Services/supabase';
+import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry, createCategory, updateCategory, deleteCategory, changeEventCategory, rescheduleEventTime } from '../../Services/supabase';
 
 function toCalendarEvent(event, fallbackId) {
   return {
@@ -258,13 +258,27 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
     } finally { setSyncBusy(false); }
   };
 
+  const changeEventTime = async (event,start,end,ackIds) => {
+    setSyncBusy(true);
+    try {
+      const result=await rescheduleEventTime(event,start,end,ackIds);
+      if(result.status==='saved'){
+        ++loadSequence.current;
+        setEvents(prev=>prev.map(e=>e.id===event.id?{...e,start:new Date(result.start),end:new Date(result.end),conflict:result.conflicts?.length>0}:e));
+      }
+      await refreshCloud();
+      return result;
+    } catch(error) { await refreshCloud(); throw error; }
+    finally {setSyncBusy(false);}
+  };
+
   const renderCalendar = () => (
     <main className={'pwc-layout'+(chatOpen?'':' no-chat')}>
       <CalendarWorkspace user={user} events={events} categories={categories} date={date} view={view}
         setDate={setDate} setView={setView} learnedDays={learnedDays} membership={membership}
         chatOpen={chatOpen} toggleChat={()=>setChatOpen(open=>!open)}
         onAdd={event=>addEvents([event])} onDelete={deleteSingleEvent} onClear={clearAllEvents}
-        onSaveCategory={saveCategory} onDeleteCategory={removeCategory} onAssignCategory={assignCategory}
+        onSaveCategory={saveCategory} onDeleteCategory={removeCategory} onAssignCategory={assignCategory} onReschedule={changeEventTime}
         busy={syncBusy||isProcessing}/>
       {chatOpen&&<aside className="pwc-chat" aria-label="AI scheduling assistant">
         <header className="pwc-chat-head"><div className="pwc-chat-avatar">✦</div><div><h2>PlanWise AI</h2><p>Your scheduling assistant</p></div><button type="button" className="pwc-icon-btn" onClick={()=>setChatOpen(false)} aria-label="Hide AI assistant">×</button></header>
