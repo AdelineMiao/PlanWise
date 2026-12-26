@@ -6,6 +6,7 @@ const stripeFactory = require('stripe');
 const cloud = require('./cloud');
 const { billingController } = require('./billing');
 const { createAdminRouter, recordActivity } = require('./admin');
+const { categorizeItems, loadUserCategories, categoryInstructions } = require('./categories');
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -636,6 +637,8 @@ function scheduleItems(items, existingEvents, referenceLocal) {
       notes: item.notes || '',
       conflict: Boolean(collision),
       source: 'assistant',
+      categoryId: item.categoryId || null,
+      categoryName: item.categoryName || '',
     });
 
     busy.push({ title: item.title, start, end });
@@ -693,6 +696,8 @@ function scheduleItems(items, existingEvents, referenceLocal) {
       notes: item.notes || '',
       conflict: false,
       source: 'assistant',
+      categoryId: item.categoryId || null,
+      categoryName: item.categoryName || '',
     });
 
     busy.push({ title: item.title, start: slot.start, end: slot.end });
@@ -725,6 +730,7 @@ const plannerSchema = {
           flexible: { type: 'boolean' },
           location: { type: 'string' },
           notes: { type: 'string' },
+          category_name: { type: 'string' },
         },
         required: [
           'title',
@@ -737,6 +743,7 @@ const plannerSchema = {
           'flexible',
           'location',
           'notes',
+          'category_name',
         ],
       },
     },
@@ -851,8 +858,13 @@ app.post('/api/plan-request', cloud.requireUser, cloud.consumeAiQuota, async (re
     return res.status(400).json({ error: 'Provide a request of up to 4,000 characters and at most 1,000 calendar items.' });
   }
 
+  let categories;
+  try { categories = await loadUserCategories(cloud.admin, req.user.id); }
+  catch (error) { return res.status(503).json({ error: 'Could not load your calendar categories. Please try again.' }); }
+
   const instructions = [
     'You are PlanWise, an AI calendar and time-management assistant.',
+    categoryInstructions,
     'Extract every distinct appointment, event, task, deadline, travel block, and cancellation request from the user message.',
     'The user may mix Chinese and English.',
     'Use the provided reference local datetime and timezone for relative dates.',
@@ -885,6 +897,7 @@ app.post('/api/plan-request', cloud.requireUser, cloud.consumeAiQuota, async (re
         referenceLocal,
         timezone,
         existingEvents,
+        existingCategories: categories.map(c=>c.name),
       }
     );
   } catch (error) {
@@ -910,13 +923,14 @@ app.post('/api/plan-request', cloud.requireUser, cloud.consumeAiQuota, async (re
     });
   }
 
-  const result = scheduleItems(extracted.items || [], existingEvents, referenceLocal);
+  const classifiedItems = categorizeItems(extracted.items, categories);
+  const result = scheduleItems(classifiedItems, existingEvents, referenceLocal);
 
   return res.json({
     action: 'add',
     cancellation_query: '',
     assistant_message: extracted.assistant_message,
-    extracted_items: extracted.items || [],
+    extracted_items: classifiedItems,
     scheduled_events: result.scheduled,
     conflicts: result.conflicts,
     unscheduled: result.unscheduled,
@@ -957,8 +971,13 @@ app.post('/api/daily-suggestions', cloud.requireUser, cloud.requirePremium, clou
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     .slice(0, 14);
 
+  let categories;
+  try { categories = await loadUserCategories(cloud.admin, req.user.id); }
+  catch (error) { return res.status(503).json({ error: 'Could not load your calendar categories. Please try again.' }); }
+
   const instructions = [
     'You are PlanWise, a personalized daily planning assistant.',
+    'For each suggestion, use the category field as its reusable category label. Prefer exact existing user category names; propose a short new label only if none fits.',
     'Infer routine patterns only from the supplied journal and schedule history.',
     'Generate 3 to 5 optional, concrete tasks for today that fit the user schedule and observed habits.',
     'Do not invent meetings, deadlines, medical needs, or external obligations.',
@@ -979,6 +998,7 @@ app.post('/api/daily-suggestions', cloud.requireUser, cloud.requirePremium, clou
         timezone,
         journalEntries: recentEntries,
         events,
+        existingCategories: categories.map(c=>c.name),
       }
     );
   } catch (error) {
@@ -1029,13 +1049,15 @@ app.post('/api/daily-suggestions', cloud.requireUser, cloud.requirePremium, clou
     preferred_time: suggestion.preferred_time,
     location: '',
     notes: suggestion.reason,
+    category_name: suggestion.category,
   }));
 
-  const schedule = scheduleItems(taskItems, events, referenceLocal);
+  const classifiedTasks = categorizeItems(taskItems, categories);
+  const schedule = scheduleItems(classifiedTasks, events, referenceLocal);
 
   return res.json({
     summary: generated.summary,
-    suggestions: generated.suggestions,
+    suggestions: generated.suggestions.map((suggestion,index)=>({...suggestion,category:classifiedTasks[index]?.categoryName||'Uncategorized'})),
     scheduled_events: schedule.scheduled,
     conflicts: schedule.conflicts,
     unscheduled: schedule.unscheduled,
