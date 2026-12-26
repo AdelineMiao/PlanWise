@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../Services/openAIservice';
 
-function PaymentSuccess({ updateMembership }) {
+function PaymentSuccess({ refreshMembership }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [status, setStatus] = useState('Verifying payment...');
@@ -18,11 +18,12 @@ function PaymentSuccess({ updateMembership }) {
     let cancelled = false;
 
     api.verifyCheckoutSession(sessionId)
-      .then((data) => {
+      .then(async (data) => {
         if (cancelled) return;
 
         if (data.verified && data.plan) {
-          updateMembership(data.plan);
+          await refreshMembership();
+          if (cancelled) return;
           setStatus('Payment verified. Your PlanWise membership is active.');
           window.setTimeout(() => navigate('/smart-event-entry'), 1200);
         } else {
@@ -37,7 +38,7 @@ function PaymentSuccess({ updateMembership }) {
     return () => {
       cancelled = true;
     };
-  }, [navigate, params, updateMembership]);
+  }, [navigate, params, refreshMembership]);
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-16">
