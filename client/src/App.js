@@ -3,92 +3,89 @@ import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-d
 import HomePage from './components/HomePage';
 import Login from './components/Auth/Login';
 import CreateAccount from './components/Auth/CreateAccount';
+import ResetPassword from './components/Auth/ResetPassword';
 import SmartEventEntry from './components/Features/SmartEventEntry';
 import MembershipSelection from './components/Auth/MembershipSelection';
 import PaymentPage from './components/Payment/PaymentPage';
 import PaymentSuccess from './components/Payment/PaymentSuccess';
+import { supabase } from './Services/supabase';
+import api from './Services/openAIservice';
 
 function App() {
-  const [user, setUser] = useState(null);
-  const [membership, setMembership] = useState('basic');
+  const [session, setSession] = useState(null);
+  const [ready, setReady] = useState(false);
+  const [entitlement, setEntitlement] = useState(null);
+  const userId = session?.user?.id;
+  const membership = entitlement?.userId === userId ? entitlement.plan : 'basic';
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    const savedMembership = localStorage.getItem('membership');
-
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (error) {
-        localStorage.removeItem('user');
-      }
-    }
-
-    if (savedMembership) setMembership(savedMembership);
+    // Retire the insecure demo identity and browser-wide membership flags.
+    // Old calendar/journal data is left untouched, never silently assigned to an account.
+    ['user', 'users', 'membership', 'redirectAfterLogin'].forEach(key => localStorage.removeItem(key));
+    if (!supabase) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setReady(true);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
-  const loginUser = useCallback((userData) => {
-    setUser(userData);
-    localStorage.setItem('user', JSON.stringify(userData));
+  const refreshMembership = useCallback(async () => {
+    if (!userId) return 'basic';
+    const result = await api.getMembership();
+    const plan = ['basic', 'premium', 'lifetime'].includes(result.plan) ? result.plan : 'basic';
+    setEntitlement({ userId, plan });
+    return plan;
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) { setEntitlement(null); return undefined; }
+    const refresh = () => refreshMembership().catch(() => setEntitlement(previous => previous?.userId === userId ? null : previous));
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [userId, refreshMembership]);
+
+  const logoutUser = useCallback(async () => {
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    setSession(null);
+    setEntitlement(null);
   }, []);
 
-  const logoutUser = useCallback(() => {
-    setUser(null);
-    localStorage.removeItem('user');
-  }, []);
+  if (!supabase) return <main className="p-8">PlanWise cloud setup is incomplete. Configure Supabase and redeploy.</main>;
+  if (!ready) return <main className="p-8">Loading your secure session…</main>;
 
-  const updateMembership = useCallback((newMembership) => {
-    setMembership(newMembership);
-    localStorage.setItem('membership', newMembership);
-  }, []);
+  const user = session?.user ? {
+    id: session.user.id,
+    email: session.user.email,
+    firstName: session.user.user_metadata?.firstName || '',
+    lastName: session.user.user_metadata?.lastName || '',
+  } : null;
 
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<Login loginUser={loginUser} />} />
-        <Route path="/create-account" element={<CreateAccount loginUser={loginUser} />} />
-
-        <Route
-          path="/smart-event-entry"
-          element={
-            user
-              ? <SmartEventEntry user={user} membership={membership} logoutUser={logoutUser} />
-              : <Navigate to="/login" replace />
-          }
-        />
-
-        <Route
-          path="/membership"
-          element={
-            user
-              ? <MembershipSelection updateMembership={updateMembership} />
-              : <Navigate to="/login" replace />
-          }
-        />
-
-        <Route
-          path="/payment"
-          element={
-            user
-              ? <PaymentPage membership={membership} />
-              : <Navigate to="/login" replace />
-          }
-        />
-
-        <Route
-          path="/payment/success"
-          element={
-            user
-              ? <PaymentSuccess updateMembership={updateMembership} />
-              : <Navigate to="/login" replace />
-          }
-        />
-
+        <Route path="/" element={user ? <Navigate to="/smart-event-entry" replace /> : <HomePage />} />
+        <Route path="/login" element={user ? <Navigate to="/smart-event-entry" replace /> : <Login loginUser={setSession} />} />
+        <Route path="/create-account" element={user ? <Navigate to="/smart-event-entry" replace /> : <CreateAccount loginUser={setSession} />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/smart-event-entry" element={user
+          ? <SmartEventEntry key={user.id} user={user} membership={membership} logoutUser={logoutUser} />
+          : <Navigate to="/login" replace />} />
+        <Route path="/membership" element={user
+          ? <MembershipSelection membership={membership} />
+          : <Navigate to="/login" replace />} />
+        <Route path="/payment" element={user
+          ? <PaymentPage />
+          : <Navigate to="/login" replace />} />
+        <Route path="/payment/success" element={user
+          ? <PaymentSuccess refreshMembership={refreshMembership} />
+          : <Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );
 }
-
 export default App;
