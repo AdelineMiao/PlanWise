@@ -114,7 +114,8 @@ const terms = [
 
 export function LegalLinks({ newTab=false, className='' }) {
   const props = newTab ? {target:'_blank',rel:'noopener noreferrer'} : {};
-  return <nav className={'pw-legal-links '+className} aria-label="Legal and support">
+  return <nav className={'pw-legal-links '+className} aria-label="PlanWise information and support">
+    <a href="/changelog" {...props}>Changelog</a>
     <a href="/privacy" {...props}>Privacy Policy</a>
     <a href="/terms" {...props}>Terms of Service</a>
     <a href={'mailto:'+SUPPORT_EMAIL}>Contact</a>

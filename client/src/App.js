@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-d
 import AdminDashboard from './components/Admin/AdminDashboard';
 import HomePage from './components/HomePage';
 import LegalPage from './components/Legal/LegalPage';
+import ChangelogPage from './components/Changelog/ChangelogPage';
 import Login from './components/Auth/Login';
 import CreateAccount from './components/Auth/CreateAccount';
 import ResetPassword from './components/Auth/ResetPassword';
@@ -129,10 +130,11 @@ function AccountApp() {
       </Routes>
   );
 }
-// Public legal pages are outside the authentication boundary. They must
+// Public information pages are outside the authentication boundary. They must
 // remain available to signed-out visitors, even during a cloud setup outage.
 function App() {
   return <Router><Routes>
+    <Route path="/changelog" element={<ChangelogPage/>}/>
     <Route path="/privacy" element={<LegalPage key="privacy" type="privacy"/>}/>
     <Route path="/terms" element={<LegalPage key="terms" type="terms"/>}/>
     <Route path="*" element={<AccountApp/>}/>

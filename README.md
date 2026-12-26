@@ -2,10 +2,12 @@
 
 PlanWise is an AI calendar assistant that combines natural-language time management with a daily journal.
 
+See [CHANGELOG.md](CHANGELOG.md) for the complete source-based update history, or open `/changelog` in the web app.
+
 The product has two learning loops:
 
 1. **Time Manager** — users can describe appointments, tasks, deadlines, and travel time in natural language. PlanWise extracts the request, detects fixed-time conflicts, and schedules flexible work into open calendar slots.
-2. **Daily Journal → Today Plan** — users journal what they completed, what slipped, their energy, and tomorrow's focus. After 7 distinct journal days, Premium users can generate optional task suggestions based on their recent routine and existing calendar.
+2. **Daily Journal → Today Plan** — users journal what they completed, what slipped, their energy, and tomorrow's focus. After a short goal conversation, Premium and Lifetime users can generate optional suggestions based on their priorities, recent independent journal history and calendar.
 
 ## Core product
 

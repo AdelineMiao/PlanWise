@@ -22,7 +22,7 @@ function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, o
         aria-current={currentFeature===feature.id?'page':undefined} onClick={()=>onFeatureChange(feature.id)} disabled={locked} title={locked?'Premium or Lifetime membership required':undefined}>
         {feature.name}{locked&&<span aria-label="Locked"> 🔒</span>}
       </button>;
-    })}</nav>
+    })}<a className="pwc-header-nav-link" href="/changelog" target="_blank" rel="noopener noreferrer" title="Open changelog in a new tab">Changelog</a></nav>
     <div className="pwc-header-actions">
       {membership==='basic'&&<button type="button" onClick={()=>navigate('/membership')} className="pwc-head-action upgrade">Upgrade</button>}
       <span className="pwc-member">{membership}</span>

@@ -19,6 +19,7 @@ function HomePage() {
             <div className="mt-9 flex flex-wrap gap-3">
               <Link className="btn btn-primary px-7 py-3" to="/create-account">Create Account</Link>
               <Link className="btn btn-secondary px-7 py-3" to="/login">Login</Link>
+              <Link className="px-3 py-3 text-sm font-semibold text-indigo-600 hover:underline" to="/changelog">What’s new?</Link>
             </div>
           </div>
 

@@ -1,0 +1,489 @@
+{
+  "auditedThrough": "784739d932cf351e0946f7b11d02ba3c5ce1c3fb",
+  "auditedBranch": "feature/oura-journal",
+  "timeZone": "Asia/Shanghai",
+  "totalCommits": 109,
+  "productCommits": 106,
+  "internalCommits": 3,
+  "entries": [
+    {
+      "id": "conversational-planning",
+      "title": "Conversational journal and goal-based Today Plan",
+      "summary": "Personalized planning can start on day one, without seven days of manual logging.",
+      "category": "AI & planning",
+      "changes": [
+        [
+          "Added",
+          "Journal conversations automatically save the user's own words and extract stated details after each message; direct notes remain available without AI."
+        ],
+        [
+          "Added",
+          "First-use goal conversation collects priorities, real deadlines and routine preferences; users can edit or delete their saved profile."
+        ],
+        [
+          "Improved",
+          "Premium and Lifetime users can generate optional plans from day one, based on goals, independent journal history and the calendar, then select tasks to add."
+        ],
+        [
+          "Added",
+          "Optional Oura Workout and Stress data and a separate, user-requested seven-day context panel for comparing recent measurements."
+        ],
+        [
+          "Note",
+          "Neither raw nor derived Oura context is passed to the AI model or used to change the calendar automatically."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T19:17:36Z",
+      "commitCount": 1,
+      "relatedCategories": [
+        "Journal & Oura"
+      ]
+    },
+    {
+      "id": "oura-permission-fix",
+      "title": "Oura authorization and sync reliability",
+      "summary": "Improved how PlanWise verifies authorization and begins synchronization.",
+      "category": "Journal & Oura",
+      "changes": [
+        [
+          "Fixed",
+          "Checks actual access to Oura's daily data endpoints instead of relying on a single token scope string."
+        ],
+        [
+          "Fixed",
+          "Triggers initial synchronization after the OAuth connection is complete."
+        ],
+        [
+          "Improved",
+          "Missing supplemental sleep data no longer blocks available daily scores; added regression tests."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T18:56:19Z",
+      "commitCount": 1
+    },
+    {
+      "id": "legal-pages",
+      "title": "Public privacy policy and terms",
+      "summary": "Clearer information about account, AI and integration data handling.",
+      "category": "Accounts & billing",
+      "changes": [
+        [
+          "Added",
+          "Public Privacy Policy and Terms of Service pages and consent links at sign-up."
+        ],
+        [
+          "Improved",
+          "Explained optional Oura permissions, disconnection, data handling, AI use and support options."
+        ],
+        [
+          "Note",
+          "Published legal drafts require operator review; the change is not a certification of legal compliance."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T18:38:35Z",
+      "commitCount": 1
+    },
+    {
+      "id": "oura-journal",
+      "title": "Oura connection and wellness journal",
+      "summary": "Daily Journal combines personal reflections with optional wearable data.",
+      "category": "Journal & Oura",
+      "changes": [
+        [
+          "Added",
+          "Read-only Oura OAuth connection and disconnection with protected authorization credentials."
+        ],
+        [
+          "Added",
+          "Sleep, readiness, activity, steps and available overnight heart metrics, with date selection and 7-/30-day trends."
+        ],
+        [
+          "Added",
+          "Conversational check-in, optional editable journal drafts and calendar snapshot."
+        ],
+        [
+          "Note",
+          "Imported Oura measurements are not sent to AI models or persisted as a health history in the journal."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T18:25:39Z",
+      "commitCount": 1,
+      "relatedCategories": [
+        "AI & planning"
+      ]
+    },
+    {
+      "id": "calendar-drag-resize",
+      "title": "Move and resize events directly",
+      "summary": "Calendar editing becomes faster without giving up conflict awareness.",
+      "category": "Calendar",
+      "changes": [
+        [
+          "Added",
+          "Drag an event to change its day or start time, or resize its edges to change duration in 15-minute increments."
+        ],
+        [
+          "Added",
+          "Live time/duration previews, conflict review and an accessible Edit time alternative."
+        ],
+        [
+          "Improved",
+          "Cloud-side conflict checks, explicit overlap confirmation, stale-edit protection and refreshed conflict indicators."
+        ],
+        [
+          "Note",
+          "Existing event content and categories are preserved. Confirmed overlaps do not automatically move other events."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T18:06:26Z",
+      "commitCount": 1
+    },
+    {
+      "id": "custom-categories",
+      "title": "Custom categories and automatic organization",
+      "summary": "Users can organize their calendars around their own actual routines.",
+      "category": "Calendar",
+      "changes": [
+        [
+          "Added",
+          "Create, edit and delete personal categories, choose colors, filter visibility and reassign events."
+        ],
+        [
+          "Added",
+          "AI automatically suggests reusable existing or new categories when planning events, with limited rule-based fallback."
+        ],
+        [
+          "Improved",
+          "Category colors extend across the calendar and upcoming events. An event's category is independent of its type, priority and conflict state."
+        ],
+        [
+          "Improved",
+          "Deleting a category preserves its events in Uncategorized; account isolation and duplicate prevention are tested."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T17:49:39Z",
+      "commitCount": 10
+    },
+    {
+      "id": "calendar-workspace",
+      "title": "New calendar workspace",
+      "summary": "A redesigned calendar with better navigation, event placement and assistant access.",
+      "category": "Calendar",
+      "changes": [
+        [
+          "Added",
+          "Responsive workspace with a mini calendar, upcoming events, display filters and a collapsible AI assistant."
+        ],
+        [
+          "Improved",
+          "Month, week and day views; 24-hour positioning, current-time indicator, overlapping event columns and midnight splitting."
+        ],
+        [
+          "Added",
+          "Manual event creation, event detail and confirmed deletion; calendar statistics and suggested assistant prompts."
+        ],
+        [
+          "Improved",
+          "Calendar navigation to newly scheduled items and layout/interaction tests."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T17:33:37Z",
+      "commitCount": 8
+    },
+    {
+      "id": "qa-tooling",
+      "title": "QA account generation tools",
+      "summary": "A separate developer-only testing branch for validating the free and paid account flows.",
+      "category": "Platform",
+      "scope": "internal",
+      "changes": [
+        [
+          "Added",
+          "A repeatable 20-account QA seeder covering Basic, monthly Premium and Lifetime test memberships."
+        ],
+        [
+          "Improved",
+          "Dry-run preview, test-mode safeguards and idempotent retry behavior; mock tests and usage documentation."
+        ],
+        [
+          "Note",
+          "This is internal testing tooling on a separate branch, not a public signup feature or evidence of real users or revenue."
+        ]
+      ],
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T17:13:48Z",
+      "commitCount": 3
+    },
+    {
+      "id": "owner-admin",
+      "title": "Owner-only administration dashboard",
+      "summary": "Account, membership and usage visibility for the authorized owner.",
+      "category": "Accounts & billing",
+      "changes": [
+        [
+          "Added",
+          "Read-only owner dashboard with registration, active-user, membership, payments and AI usage views."
+        ],
+        [
+          "Added",
+          "Search, filters and 7/30-day trend views; verified billing records and separately identifiable test activity."
+        ],
+        [
+          "Improved",
+          "Server-side owner authorization and permission tests; ordinary accounts cannot access administration data."
+        ],
+        [
+          "Note",
+          "AI usage counts quota-admitted requests, not tokens or provider costs. No editable billing or user-management controls were added."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-27",
+      "firstDate": "2026-12-27",
+      "order": "2026-12-26T16:03:02Z",
+      "commitCount": 12
+    },
+    {
+      "id": "cloud-accounts",
+      "title": "Cloud accounts and verified membership",
+      "summary": "The web application moves from browser-local demo data to authenticated, account-scoped cloud storage.",
+      "category": "Accounts & billing",
+      "changes": [
+        [
+          "Added",
+          "Supabase email authentication, registration, sign-in, password reset and per-account calendar/journal persistence."
+        ],
+        [
+          "Improved",
+          "Cloud database access controls isolate user data. Legacy demo identities and entitlements are not automatically migrated."
+        ],
+        [
+          "Added",
+          "Server-verified membership, Stripe Checkout and webhook handling for subscriptions, one-time payments, cancellation and refunds."
+        ],
+        [
+          "Improved",
+          "Per-account AI request quotas, secure deployment configuration, dependency lockfiles and billing tests."
+        ],
+        [
+          "Fixed",
+          "Resolved an anonymous homepage crash when membership data had not loaded."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-12-26",
+      "firstDate": "2026-12-26",
+      "order": "2026-12-26T15:36:50Z",
+      "commitCount": 28
+    },
+    {
+      "id": "language-scheduling",
+      "title": "More reliable natural-language scheduling",
+      "summary": "Better parsing for real requests in Chinese and English.",
+      "category": "AI & planning",
+      "changes": [
+        [
+          "Fixed",
+          "Improved multi-event Chinese parsing, concise event titles, interview/resume task extraction and Chinese duration precedence."
+        ],
+        [
+          "Improved",
+          "Refined English fallback titles and AI diagnostics."
+        ],
+        [
+          "Improved",
+          "Deadline tasks are scheduled backward from their cutoff, and assistant summaries appear in chronological order."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-09-28",
+      "firstDate": "2026-09-28",
+      "order": "2026-09-27T17:44:29Z",
+      "commitCount": 6,
+      "relatedCategories": [
+        "Calendar"
+      ]
+    },
+    {
+      "id": "deepseek-support",
+      "title": "Configurable AI provider",
+      "summary": "PlanWise gains support for DeepSeek alongside its OpenAI-based workflow.",
+      "category": "AI & planning",
+      "changes": [
+        [
+          "Added",
+          "DeepSeek support and configurable AI provider, model and base URL."
+        ],
+        [
+          "Improved",
+          "Provider-specific diagnostics and configuration documentation."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-09-28",
+      "firstDate": "2026-09-28",
+      "order": "2026-09-27T17:36:32Z",
+      "commitCount": 3
+    },
+    {
+      "id": "assistant-calendar-layout",
+      "title": "Resizable calendar and assistant workspace",
+      "summary": "Calendar navigation and conversation come together in a more flexible split view.",
+      "category": "Calendar",
+      "changes": [
+        [
+          "Improved",
+          "Rebuilt the calendar and conversational assistant as a resizable split workspace."
+        ],
+        [
+          "Improved",
+          "Updated calendar and chat styling for a clearer day-to-day planning workflow."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-09-28",
+      "firstDate": "2026-09-28",
+      "order": "2026-09-27T16:35:48Z",
+      "commitCount": 2
+    },
+    {
+      "id": "foundation-maintenance",
+      "title": "Cleaner configuration and calendar dates",
+      "summary": "A more focused product with a cleaner development setup.",
+      "category": "Platform",
+      "changes": [
+        [
+          "Improved",
+          "Documented the AI service architecture and reproducible setup; added environment configuration examples and declared Tailwind dependencies."
+        ],
+        [
+          "Improved",
+          "Hardened source-control hygiene and kept sensitive configuration outside normal application code."
+        ],
+        [
+          "Fixed",
+          "Journal and Today Plan use the local calendar date instead of a UTC date."
+        ],
+        [
+          "Removed",
+          "Retired legacy, separate scheduling, group-availability and habit-recommendation screens in favor of the unified workflow."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-09-28",
+      "firstDate": "2026-09-27",
+      "order": "2026-09-27T16:19:42Z",
+      "commitCount": 13,
+      "relatedCategories": [
+        "Journal & Oura",
+        "Calendar"
+      ]
+    },
+    {
+      "id": "ai-calendar-core",
+      "title": "AI calendar, Daily Journal and Today Plan",
+      "summary": "PlanWise is refocused on a single assistant and a journal-informed planning loop.",
+      "category": "AI & planning",
+      "changes": [
+        [
+          "Added",
+          "Natural-language task and appointment extraction, flexible scheduling, deadlines, travel blocks and conflict visibility."
+        ],
+        [
+          "Added",
+          "Daily Journal with mood, energy, completed work, unfinished work and tomorrow's focus."
+        ],
+        [
+          "Added",
+          "The first Today Plan experience, originally unlocked after seven distinct journal days."
+        ],
+        [
+          "Improved",
+          "Moved AI requests behind the backend and simplified navigation to Calendar, Daily Journal and Today Plan."
+        ],
+        [
+          "Added",
+          "Basic, Premium and Lifetime membership presentation, Stripe Checkout and payment confirmation pages."
+        ]
+      ],
+      "scope": "product",
+      "date": "2026-09-27",
+      "firstDate": "2026-09-27",
+      "order": "2026-09-27T15:36:31Z",
+      "commitCount": 11,
+      "relatedCategories": [
+        "Calendar",
+        "Journal & Oura",
+        "Accounts & billing"
+      ]
+    },
+    {
+      "id": "early-prototype",
+      "title": "First full application prototype",
+      "summary": "The React and Express application takes shape.",
+      "category": "Platform",
+      "changes": [
+        [
+          "Added",
+          "React client and Express server project files for natural-language event entry and scheduling."
+        ],
+        [
+          "Added",
+          "Early task scheduling, group availability, habit recommendations and account/payment interfaces described in the project documentation."
+        ],
+        [
+          "Note",
+          "This was a prototype, not the current cloud-account product."
+        ]
+      ],
+      "scope": "product",
+      "date": "2025-12-08",
+      "firstDate": "2025-12-08",
+      "order": "2025-12-08T02:53:06Z",
+      "commitCount": 2
+    },
+    {
+      "id": "project-foundation",
+      "title": "Project foundation",
+      "summary": "PlanWise begins as a schedule-management project.",
+      "category": "Platform",
+      "changes": [
+        [
+          "Added",
+          "Initial repository, license and README."
+        ],
+        [
+          "Added",
+          "Node.js project dependencies and the first server implementation."
+        ]
+      ],
+      "scope": "product",
+      "date": "2025-04-29",
+      "firstDate": "2025-04-29",
+      "order": "2025-04-29T01:39:53Z",
+      "commitCount": 6
+    }
+  ]
+}
