@@ -98,7 +98,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
     }finally{if(id===syncId.current){inFlight.current=false;setSyncing(false);}}
   };
   useEffect(()=>{
-    if(!connection.connected || !connection.configured) return;
+    if(!connection.connected || !connection.configured || connectionBusy) return;
     sync(true);
     const auto=()=>{if(document.visibilityState==='visible')sync();};
     const timer=window.setInterval(auto,15*60000);
@@ -106,7 +106,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
     return()=>{window.clearInterval(timer);window.removeEventListener('focus',auto);invalidateSync();};
     // The selected date and connection determine the requested data window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[connection.connected,connection.configured,selected]);
+  },[connection.connected,connection.configured,connectionBusy,selected]);
 
   const changeDay=day=>{
     if(!day||day===selected||day>today||saving||thinking) return;

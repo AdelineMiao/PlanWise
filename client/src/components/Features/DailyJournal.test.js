@@ -37,6 +37,21 @@ test('connected data syncs and is excluded from AI messages and saved journal',a
   expect(save.mock.calls[0][0]).not.toHaveProperty('sleepScore');
   expect(save.mock.calls[0][0].reflection).toEqual('Finished my project');
 });
+test('returning from OAuth completes connection then starts first sync automatically',async()=>{
+  window.history.replaceState(null,'','/#oura_callback=1&oura_code=test-code&oura_state=test-state');
+  api.ouraComplete.mockResolvedValue({connected:true});
+  api.ouraDaily.mockResolvedValue({days:[{day:today,sleepScore:82,readinessScore:91,activityScore:73,steps:4321}],syncedAt:new Date().toISOString()});
+  render(<DailyJournal entries={[]} events={[]} onSave={jest.fn()}/>);
+  try {
+    await screen.findByText('4,321');
+    expect(screen.getByText('Connected')).toBeTruthy();
+    expect(api.ouraComplete).toHaveBeenCalledWith('test-code','test-state');
+    expect(api.ouraDaily).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('');
+  } finally {
+    window.history.replaceState(null,'','/');
+  }
+});
 test('calendar time counts overlap only once and does not claim completion',()=>{
   const a=new Date(today+'T10:00:00'),b=new Date(today+'T11:00:00'),c=new Date(today+'T12:00:00');
   expect(calendarSummary([{start:a,end:c},{start:b,end:c}],today).minutes).toEqual(120);

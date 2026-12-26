@@ -73,16 +73,18 @@ function makeDb(){
 }
 test('OAuth routes require auth, bind state to account, consume it once, refresh and disconnect',async t=>{
   const db=makeDb();const requests=[];
-  let refreshes=0;
+  let refreshes=0, denyDaily=false, denySleepDetail=false;
   const env={OURA_CLIENT_ID:'client',OURA_CLIENT_SECRET:'secret',OURA_REDIRECT_URI:'https://api.example/api/oura/callback',OURA_TOKEN_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
   const cloud={admin:db,requireUser(req,res,next){const id=req.get('x-test-user');if(!id)return res.status(401).json({error:'auth'});req.user={id};next();}};
   const fetcher=async(url,opts)=>{
     requests.push({url,opts});
     if(url.includes('/oauth/token')) {
       const refresh=opts.body.get('grant_type')==='refresh_token';if(refresh)refreshes++;
-      return Response.json({access_token:refresh?'access2':'access1',refresh_token:refresh?'refresh2':'refresh1',expires_in:3600,scope:'daily'});
+      return Response.json({access_token:refresh?'access2':'access1',refresh_token:refresh?'refresh2':'refresh1',expires_in:3600,scope:refresh?['daily','other']:'daily:read'});
     }
     if(url.includes('/oauth/revoke'))return Response.json({});
+    if(denyDaily && url.includes('/daily_readiness?'))return Response.json({},{status:403});
+    if(denySleepDetail && url.includes('/sleep?'))return Response.json({},{status:403});
     if(url.includes('/daily_sleep?'))return Response.json({data:[{day,score:89}]});
     return Response.json({data:[]});
   };
@@ -97,16 +99,33 @@ test('OAuth routes require auth, bind state to account, consume it once, refresh
   assert.equal(db.rows.get('a').state_hash===state,false);
   assert.equal((await req('/complete','b','POST',{code:'code',state})).status,400);
   assert.equal((await req('/complete','a','POST',{code:'code',state})).status,200);
+  // An unfamiliar scope representation must not reject a token when Oura
+  // confirms permission for every requested daily summary.
+  assert.equal((await req('/status','a')).body.connected,true);
+  for(const type of ['daily_sleep','daily_readiness','daily_activity']) {
+    assert(requests.some(r=>new URL(r.url).pathname.endsWith('/'+type) && r.opts.headers.Authorization==='Bearer access1'));
+  }
   assert.equal((await req('/complete','a','POST',{code:'code',state})).status,400);
   assert.equal((await req('/status','b')).body.connected,false);
   assert(!JSON.stringify(db.rows.get('a')).includes('access1'));
   db.rows.get('a').expires_at='2020-01-01';
+  denySleepDetail=true;
   const result=await req('/daily?start='+day+'&end='+day,'a');
   assert.equal(result.status,200);assert.equal(result.body.days[0].sleepScore,89);assert.equal(refreshes,1);
   assert(!JSON.stringify(result.body).includes('access2'));
   assert.equal((await req('/daily?start='+day+'&end='+day,'b')).status,404);
   assert.equal((await req('/disconnect','a','DELETE')).body.connected,false);
   assert(!db.rows.has('a'));assert(requests.some(r=>r.url.includes('/oauth/revoke')));
+  // A successful token exchange is not enough if Oura denies a core endpoint.
+  const secondStart=await req('/connect','a','POST');
+  const secondState=new URL(secondStart.body.url).searchParams.get('state');
+  denyDaily=true;
+  const revokedBefore=requests.filter(r=>r.url.includes('/oauth/revoke')).length;
+  const denied=await req('/complete','a','POST',{code:'code',state:secondState});
+  assert.equal(denied.status,403);assert.match(denied.body.error,/daily data permission/);
+  assert.equal((await req('/status','a')).body.connected,false);
+  assert(!db.rows.has('a'));
+  assert.equal(requests.filter(r=>r.url.includes('/oauth/revoke')).length,revokedBefore+1);
 });
 test('journal reflection validates only manual messages and known draft fields',()=>{
   assert.equal(sanitizeMessages([{role:'system',text:'no'}]),null);

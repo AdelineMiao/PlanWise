@@ -56,7 +56,8 @@ async function exchange(fetcher, config, params) {
   const token = await response.json();
   if (typeof token.access_token !== 'string' || typeof token.refresh_token !== 'string' ||
       !Number.isFinite(Number(token.expires_in)) || Number(token.expires_in) <= 0) throw new OuraError(502, 'Oura returned an invalid authorization.');
-  if (token.scope && !String(token.scope).split(/\s+/).includes('daily')) throw new OuraError(403, 'Allow access to daily summaries in Oura to connect.');
+  // Oura's token response does not guarantee a scope field or representation.
+  // Validate the actual read permissions before saving the initial connection.
   return { access: token.access_token, refresh: token.refresh_token, expiry: future(Number(token.expires_in) * 1000) };
 }
 async function revoke(fetcher, token) {
@@ -82,6 +83,15 @@ async function collection(fetcher, access, type, start, end) {
   } while (next);
   return rows.filter(row => isDay(row.day) && row.day >= start && row.day <= end);
 }
+// Verify the three requested daily summaries with a minimal date window.
+// A successful empty collection is also valid: the ring may not have synced yet.
+// Do not persist or log these responses; Oura enforces the user's granted scope.
+const DAILY_TYPES = ['daily_sleep', 'daily_readiness', 'daily_activity'];
+async function verifyDailyAccess(fetcher, access) {
+  const day = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  await Promise.all(DAILY_TYPES.map(type => collection(fetcher, access, type, day, today)));
+}
 const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 const score = value => number(value) !== null && value <= 100 ? value : null;
 function normalize(sleep, readiness, activity, periods) {
@@ -105,7 +115,15 @@ function normalize(sleep, readiness, activity, periods) {
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 async function loadDaily(fetcher, access, start, end) {
-  const result = await Promise.all(['daily_sleep', 'daily_readiness', 'daily_activity', 'sleep'].map(type => collection(fetcher, access, type, start, end)));
+  // Detailed sleep is supplemental. If access is forbidden, still show the
+  // authorized daily scores instead of treating every measurement as unavailable.
+  const result = await Promise.all([
+    ...DAILY_TYPES.map(type => collection(fetcher, access, type, start, end)),
+    collection(fetcher, access, 'sleep', start, end).catch(error => {
+      if (error.status === 403) return [];
+      throw error;
+    }),
+  ]);
   return normalize(...result);
 }
 function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, env = process.env }) {
@@ -171,6 +189,7 @@ function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, e
     let token;
     try {
       token = await exchange(fetcher, config, { grant_type: 'authorization_code', code, redirect_uri: config.redirect });
+      await verifyDailyAccess(fetcher, token.access);
       const saved = await checked(db().update({ token_cipher: seal(token, key, userId), expires_at: token.expiry, connected_at: stamp(), operation_id: null, operation_until: null })
         .eq('user_id', userId).eq('operation_id', operation).select('user_id').maybeSingle());
       if (!saved) throw new OuraError(409, 'Connection was cancelled. Connect again if you wish.');
