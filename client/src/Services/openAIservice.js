@@ -55,9 +55,8 @@ const planRequest = async (text, events = []) => {
   return response.data;
 };
 
-const getDailySuggestions = async ({ journalEntries, events, today }) => {
+const getDailySuggestions = async ({ events, today }) => {
   const response = await http.post(`${API_URL}/daily-suggestions`, {
-    journalEntries,
     events: events.map(serializeEvent),
     today,
     referenceLocal: localIso(),
@@ -95,10 +94,13 @@ const ouraConnect = async () => (await http.post(API_URL + '/oura/connect', {}))
 const ouraComplete = async (code,state) => (await http.post(API_URL + '/oura/complete', {code,state})).data;
 const ouraDaily = async (start,end) => (await http.get(API_URL + '/oura/daily', {params:{start,end}})).data;
 const ouraDisconnect = async () => (await http.delete(API_URL + '/oura/disconnect')).data;
+const getPlanningProfile = async () => (await http.get(API_URL + '/planning-profile')).data;
+const savePlanningProfile = async (profile) => (await http.put(API_URL + '/planning-profile', profile)).data;
+const deletePlanningProfile = async () => (await http.delete(API_URL + '/planning-profile')).data;
 const journalReflect = async (messages) => (await http.post(API_URL + '/journal/reflect', {messages})).data;
 
 const api = {
-  ouraStatus, ouraConnect, ouraComplete, ouraDaily, ouraDisconnect, journalReflect,
+  ouraStatus, ouraConnect, ouraComplete, ouraDaily, ouraDisconnect, journalReflect, getPlanningProfile, savePlanningProfile, deletePlanningProfile,
   adminAccess, adminOverview, adminUsers, adminPayments, recordActivity,
   getMembership,
   planRequest,

@@ -320,6 +320,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
       )}
       {cloudReady && currentFeature === 'today' && (
         <TodayPlan
+          key={userId}
           events={events}
           journalEntries={journalEntries}
           onAddEvents={addEvents}

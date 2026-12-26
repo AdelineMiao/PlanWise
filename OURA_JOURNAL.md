@@ -2,7 +2,7 @@
 Branch: `feature/oura-journal`; based on `feature/calendar-drag-resize`.
 
 ## What's included
-- Read-only OAuth 2.0 authorization for the Oura `daily` scope only.
+- Read-only OAuth 2.0 authorization for Oura `daily workout stress`. Workout and stress are optional.
 - Daily Sleep, Readiness and Activity scores; steps; main overnight sleep
   duration, lowest sleeping heart rate and average overnight HRV.
 - Live Oura requests when Journal opens, on selected-date changes, on focus
@@ -12,7 +12,7 @@ Branch: `feature/oura-journal`; based on `feature/calendar-drag-resize`.
 - Seven/30-day trend charts, date navigation, existing journal history, mood,
   energy, calendar snapshot and optional AI text check-in.
 - AI check-in processes only text the user explicitly submits. The generated
-  entry is editable and requires a separate save. No Oura measurements or
+  entry is editable and auto-saved after each message; the direct note option works without AI. No Oura measurements or
   automatically imported health information are submitted to AI or persisted
   with journal entries. Calendar counts are planned events, not completed tasks.
 
@@ -110,3 +110,10 @@ Operator checklist:
 - Review applicable privacy and health-data laws, security incident procedures,
   provider agreements, retention and location requirements, and Oura production
   review. The page drafts do not establish legal compliance by themselves.
+
+## Today Plan onboarding and additional Oura permissions
+- Run `supabase/006_planning_profile.sql` after migration 005. It creates a server-only, account-scoped table for independently entered goals, deadlines and routine preferences. No wearable data is written there.
+- Deploy frontend and backend from the same revision. In Oura Developer Portal enable Daily (required), Workout and Stress (optional); existing OAuth grants must be refreshed by disconnecting and connecting again. No new secret is needed.
+- Premium/Lifetime users can start Today Plan immediately after a three-question conversation (answers may be skipped), even with zero journal days. The profile is persisted and editable/deletable. The AI uses verified account context, independent journal entries and scheduling preferences. Calendar writes require selection and confirmation.
+- Oura API data must not be provided as AI input under the June 8, 2026 Oura API and MCP Agreement, §4(d). Today Plan offers a separate browser-only, user-requested historical context panel; no Oura values or derived trends are transmitted to the AI or written to calendar/journal/profile data. Do not enable direct AI ingestion without a separately authorized integration and legal review.
+- Updated Privacy Policy describes additional scopes and automatic journal saves. Review the changed notice and any required user consent before production rollout.

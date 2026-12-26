@@ -11,10 +11,9 @@ test('missing measurements are not fabricated; manual journal works without Oura
   render(<DailyJournal entries={[]} events={[]} onSave={save}/>);
   await screen.findByText('Not connected');
   expect(screen.getAllByText('No data').length).toBe(3);
-  fireEvent.click(screen.getByRole('button',{name:'🙂 Good'}));
   fireEvent.change(screen.getByRole('textbox',{name:'Your daily reflection'}),{target:{value:'A productive day'}});
-  fireEvent.click(screen.getByRole('button',{name:'Save check-in'}));
-  await waitFor(()=>expect(save).toHaveBeenCalledWith(expect.objectContaining({date:today,mood:'good',reflection:'A productive day'})));
+  fireEvent.click(screen.getByRole('button',{name:'Save without AI'}));
+  await waitFor(()=>expect(save).toHaveBeenCalledWith(expect.objectContaining({date:today,reflection:'A productive day'})));
   await screen.findByText('Saved to your journal.');
   expect(api.journalReflect).not.toHaveBeenCalled();
 });
@@ -27,15 +26,14 @@ test('connected data syncs and is excluded from AI messages and saved journal',a
   await screen.findByText('8,123');
   expect(screen.getByText('86')).toBeTruthy();
   fireEvent.change(screen.getByRole('textbox',{name:'Your daily reflection'}),{target:{value:'Finished my project'}});
-  fireEvent.click(screen.getByRole('button',{name:'Send to AI ↑'}));
+  fireEvent.click(screen.getByRole('button',{name:'Send ↑'}));
   await screen.findByText('Nice work.');
   expect(api.journalReflect).toHaveBeenCalledWith([{role:'user',text:'Finished my project'}]);
-  fireEvent.click(screen.getByRole('button',{name:'Review and use draft'}));
-  fireEvent.click(screen.getByRole('button',{name:'Save journal'}));
   await screen.findByText('Saved to your journal.');
   await waitFor(()=>expect(save).toHaveBeenCalled());
   expect(save.mock.calls[0][0]).not.toHaveProperty('sleepScore');
   expect(save.mock.calls[0][0].reflection).toEqual('Finished my project');
+  expect(screen.queryByText('Review and use draft')).toBeNull();
 });
 test('returning from OAuth completes connection then starts first sync automatically',async()=>{
   window.history.replaceState(null,'','/#oura_callback=1&oura_code=test-code&oura_state=test-state');
@@ -55,4 +53,43 @@ test('returning from OAuth completes connection then starts first sync automatic
 test('calendar time counts overlap only once and does not claim completion',()=>{
   const a=new Date(today+'T10:00:00'),b=new Date(today+'T11:00:00'),c=new Date(today+'T12:00:00');
   expect(calendarSummary([{start:a,end:c},{start:b,end:c}],today).minutes).toEqual(120);
+});
+
+test('AI failure still autosaves the independently entered note',async()=>{
+  api.journalReflect.mockRejectedValue(new Error('offline'));
+  const save=jest.fn().mockResolvedValue();
+  render(<DailyJournal entries={[]} events={[]} onSave={save}/>);
+  await screen.findByText('Not connected');
+  fireEvent.change(screen.getByRole('textbox',{name:'Your daily reflection'}),{target:{value:'I went to the library'}});
+  fireEvent.click(screen.getByRole('button',{name:'Send ↑'}));
+  await screen.findByText('Saved to your journal.');
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({reflection:'I went to the library',energy:null}));
+});
+test('workout and stress display without appearing in the saved entry',async()=>{
+  api.ouraStatus.mockResolvedValue({configured:true,connected:true});
+  api.ouraDaily.mockResolvedValue({days:[{day:today,stressSeconds:3600,recoverySeconds:900,workouts:[{activity:'walking',durationSeconds:1800}]}],availability:{stress:'available',workout:'available'}});
+  const save=jest.fn().mockResolvedValue();
+  render(<DailyJournal onSave={save}/>);
+  await screen.findByText('walking');
+  expect(screen.getByText('1h 00m')).toBeTruthy();
+  fireEvent.change(screen.getByRole('textbox',{name:'Your daily reflection'}),{target:{value:'A nice day'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save without AI'}));
+  await screen.findByText('Saved to your journal.');
+  expect(save.mock.calls[0][0]).not.toHaveProperty('workouts');
+  expect(save.mock.calls[0][0]).not.toHaveProperty('stressSeconds');
+});
+
+test('successive chat turns append to prior notes and save structured information directly',async()=>{
+  api.journalReflect.mockResolvedValueOnce({reply:'Nice work!',draft:{completed:'Finished homework'}}).mockResolvedValueOnce({reply:'Noted.',draft:{tomorrowFocus:'Study the next chapter'}});
+  const save=jest.fn().mockResolvedValue();
+  render(<DailyJournal entries={[{date:today,reflection:'An earlier note'}]} onSave={save}/>);
+  await screen.findByText('Not connected');
+  const input=screen.getByRole('textbox',{name:'Your daily reflection'});
+  fireEvent.change(input,{target:{value:'Finished homework'}});
+  fireEvent.click(screen.getByRole('button',{name:'Send ↑'}));
+  await screen.findByText('Saved to your journal.');
+  fireEvent.change(input,{target:{value:'Tomorrow I will study the next chapter'}});
+  fireEvent.click(screen.getByRole('button',{name:'Send ↑'}));
+  await waitFor(()=>expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][0]).toMatchObject({completed:'Finished homework',tomorrowFocus:'Study the next chapter',reflection:'An earlier note\n\nFinished homework\n\nTomorrow I will study the next chapter'});
 });

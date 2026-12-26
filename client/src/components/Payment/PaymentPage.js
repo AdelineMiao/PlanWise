@@ -46,7 +46,7 @@ function PaymentPage() {
           <p className="text-sm font-semibold text-indigo-600">Secure checkout</p>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">{details.description}</h1>
           <p className="mt-3 text-gray-500">
-            Unlock Today Plan after PlanWise has learned from seven journal days.
+            Unlock Today Plan from day one with your goals, routine and past check-ins.
           </p>
 
           <div className="my-8 rounded-xl bg-gray-50 p-5">

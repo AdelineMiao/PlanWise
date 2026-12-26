@@ -15,7 +15,7 @@ const METRICS = [
 ];
 const errorText=(e,fallback)=>e?.response?.data?.error || fallback;
 const draftFrom = existing => ({
-  mood:existing?.mood||'', energy:existing?.energy??3, completed:existing?.completed||'',
+  mood:existing?.mood||'', energy:existing?.energy??null, completed:existing?.completed||'',
   unfinished:existing?.unfinished||'', reflection:existing?.reflection||'', tomorrowFocus:existing?.tomorrowFocus||'',
 });
 function ScoreCard({metric,record,days,range}) {
@@ -42,6 +42,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
   const [connection,setConnection]=useState({loading:true,connected:false,configured:false});
   const [days,setDays]=useState([]);
   const [syncAt,setSyncAt]=useState('');
+  const [availability,setAvailability]=useState({});
   const [syncing,setSyncing]=useState(false);
   const [connectionBusy,setConnectionBusy]=useState(false);
   const [connectionError,setConnectionError]=useState('');
@@ -54,7 +55,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
   const [saveMessage,setSaveMessage]=useState('');
   const [aiError,setAiError]=useState('');
   const [showEditor,setShowEditor]=useState(false);
-  const [draftPatch,setDraftPatch]=useState(null);
+  const [unsaved,setUnsaved]=useState(false);
   const boot=useRef(false), syncId=useRef(0), inFlight=useRef(false), lastFetch=useRef(0), selectedRef=useRef(selected);
   selectedRef.current=selected;
   const existing=entries.find(e=>e.date===selected);
@@ -90,11 +91,11 @@ function DailyJournal({entries=[],events=[],onSave}) {
     try {
       const data=await api.ouraDaily(shiftDay(day,-29),day);
       if(id!==syncId.current) return;
-      setDays(data.days||[]);setSyncAt(data.syncedAt);lastFetch.current=Date.now();
+      setDays(data.days||[]);setAvailability(data.availability||{});setSyncAt(data.syncedAt);lastFetch.current=Date.now();
     }catch(e){
       if(id!==syncId.current) return;
       setConnectionError(errorText(e,'Could not sync Oura. Please retry.'));
-      if([401,404].includes(e?.response?.status)){setDays([]);setSyncAt('');setConnection(prev=>({...prev,connected:false}));}
+      if([401,404].includes(e?.response?.status)){setDays([]);setAvailability({});setSyncAt('');setConnection(prev=>({...prev,connected:false}));}
     }finally{if(id===syncId.current){inFlight.current=false;setSyncing(false);}}
   };
   useEffect(()=>{
@@ -110,9 +111,9 @@ function DailyJournal({entries=[],events=[],onSave}) {
 
   const changeDay=day=>{
     if(!day||day===selected||day>today||saving||thinking) return;
-    if((input.trim()||draftPatch||JSON.stringify(draft)!==JSON.stringify(draftFrom(existing)))&&!window.confirm('Switch dates and discard unsaved changes?'))return;
-    ++syncId.current;inFlight.current=false;setSyncing(false);setDays([]);setSyncAt('');setSelected(day);
-    setDraft(draftFrom(entries.find(e=>e.date===day)));setInput('');setChat([]);setDraftPatch(null);setSaveMessage('');setAiError('');
+    if((input.trim()||unsaved||JSON.stringify(draft)!==JSON.stringify(draftFrom(existing)))&&!window.confirm('Switch dates and discard unsaved changes?'))return;
+    ++syncId.current;inFlight.current=false;setSyncing(false);setDays([]);setAvailability({});setSyncAt('');setSelected(day);
+    setDraft(draftFrom(entries.find(e=>e.date===day)));setInput('');setChat([]);setUnsaved(false);setSaveMessage('');setAiError('');
   };
   const connect=async()=>{
     setConnectionBusy(true);setConnectionError('');
@@ -121,29 +122,49 @@ function DailyJournal({entries=[],events=[],onSave}) {
   };
   const disconnect=async()=>{
     if(!window.confirm('Disconnect Oura and clear its data from this journal? Your personal reflections will be kept.'))return;
-    ++syncId.current;inFlight.current=false;setSyncing(false);setDays([]);setSyncAt('');setConnectionBusy(true);setConnectionError('');
+    ++syncId.current;inFlight.current=false;setSyncing(false);setDays([]);setAvailability({});setSyncAt('');setConnectionBusy(true);setConnectionError('');
     try{const result=await api.ouraDisconnect();setConnection(prev=>({...prev,connected:false}));if(!result.revoked)setConnectionError('Disconnected from PlanWise. You can also remove access in your Oura account settings.');}
     catch(e){setConnectionError(errorText(e,'Disconnect failed. Please retry.'));}
     finally{setConnectionBusy(false);}
   };
-  const update=(key,value)=>{setDraft(d=>({...d,[key]:value}));setSaveMessage('');};
-  const send=async()=>{
-    const text=input.trim();if(!text||thinking||chat.length>=10)return;
-    const thread=[...chat,{role:'user',text}];setChat(thread);setInput('');setThinking(true);setAiError('');
-    try {const result=await api.journalReflect(thread);setChat([...thread,{role:'assistant',text:result.reply}]);setDraftPatch(result.draft||null);}
-    catch(e){setChat(chat);setInput(text);setAiError(errorText(e,'AI is unavailable. Save your note directly instead.'));}
-    finally{setThinking(false);}
-  };
-  const useDraft=()=>{setDraft(d=>({...d,...draftPatch}));setDraftPatch(null);setShowEditor(true);setSaveMessage('Review your draft before saving.');};
-  const save=async(extra={})=>{
-    if(saving)return;
-    const pending=input.trim();
-    const next={...draft,...extra,...(pending?{reflection:[draft.reflection,pending].filter(Boolean).join('\n\n')}:{})};setSaving(true);setSaveMessage('');
-    try{await onSave({...next,date:selected,energy:Number(next.energy),updatedAt:new Date().toISOString()});setDraft(next);setInput('');setSaveMessage('Saved to your journal.');}
-    catch{setSaveMessage('Could not save. Please try again.');}
+  const update=(key,value)=>{setDraft(d=>({...d,[key]:value}));setUnsaved(true);setSaveMessage('');};
+  const append=(previous,text)=>[previous,text].filter(Boolean).join('\n\n');
+  const persist=async next=>{
+    setSaving(true);setSaveMessage('');setDraft(next);
+    try{
+      await onSave({...next,date:selected,energy:next.energy==null?null:Number(next.energy),updatedAt:new Date().toISOString()});
+      setUnsaved(false);setSaveMessage('Saved to your journal.');
+    }catch{setUnsaved(true);setSaveMessage('Could not save your entry. Retry below.');}
     finally{setSaving(false);}
   };
-  const saveNote=()=>{if(!input.trim())return;const reflection=[draft.reflection,input.trim()].filter(Boolean).join('\n\n');setDraft(d=>({...d,reflection}));setInput('');setShowEditor(true);};
+  const send=async()=>{
+    const text=input.trim();if(!text||thinking||saving)return;
+    const thread=[...chat,{role:'user',text}];
+    setChat(thread);setInput('');setThinking(true);setAiError('');
+    let next={...draft,reflection:append(draft.reflection,text)},reply;
+    try{
+      // Only the independent user conversation is sent. Never include metrics.
+      const result=await api.journalReflect(thread.slice(-11));
+      const patch=result.draft||{};
+      for(const key of ['mood','energy'])if(patch[key]!==undefined)next[key]=patch[key];
+      for(const key of ['completed','unfinished','tomorrowFocus'])if(patch[key]&&!String(draft[key]||'').includes(patch[key]))next[key]=append(draft[key],patch[key]);
+      // Preserve the user's actual words and capture any extracted fields; no
+      // AI paraphrase can overwrite the diary or a previous manual entry.
+      reply=result.reply;
+    }catch(e){
+      reply='I’ve kept your note. You can continue writing or try the conversation again later.';
+      setAiError(errorText(e,'AI is unavailable. Your note will still be saved.'));
+    }
+    setChat([...thread,{role:'assistant',text:reply}]);
+    await persist(next);
+    setThinking(false);
+  };
+  const save=async()=>{
+    if(saving||thinking)return;
+    const text=input.trim();
+    setInput('');
+    await persist({...draft,reflection:append(draft.reflection,text)});
+  };
   const dateText=new Date(selected+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   return <main className="dj-page"><div className="dj-shell">
     <header className="dj-header"><div><div className="dj-kicker">Your wellbeing & routine</div><h1>Daily Journal</h1><p>{dateText}</p></div>
@@ -153,11 +174,11 @@ function DailyJournal({entries=[],events=[],onSave}) {
     <section className="dj-connection" aria-label="Oura connection">
       <div className="dj-oura-mark" aria-hidden="true">◉</div>
       <div className="dj-connection-copy"><h2>Oura data <span className={'dj-status '+(connection.connected?'connected':'')}>{connection.loading?'Checking…':connection.connected?'Connected':'Not connected'}</span></h2>
-        <p>{connection.connected?(syncAt?'Last synced '+new Date(syncAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sync sleep, readiness and activity for this day.'): 'Bring your daily sleep, readiness and activity into PlanWise.'}</p></div>
+        <p>{connection.connected?(syncAt?'Last synced '+new Date(syncAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sync your daily scores, stress and workouts.'): 'Bring your sleep, readiness, activity, stress and workouts into PlanWise.'}</p></div>
       <div className="dj-connection-actions">{connection.connected?<><button disabled={!connection.configured||syncing||connectionBusy} onClick={()=>sync(true)} type="button" className="dj-light-btn">{syncing?'Syncing…':'↻ Sync now'}</button><button disabled={connectionBusy} onClick={disconnect} type="button" className="dj-link">Disconnect</button></>:<button disabled={connection.loading||connectionBusy} onClick={()=>setShowConsent(s=>!s)} type="button" className="dj-light-btn">{connectionBusy?'Connecting…':'Connect Oura'}</button>}</div>
     </section>
     {connectionError&&<div className="dj-notice" role="status">{connectionError}</div>}
-    {showConsent&&!connection.connected&&<section className="dj-consent dj-card"><h3>Connect your Oura account</h3><p>PlanWise requests read-only daily summaries. Measurements are retrieved while this page is open and are not saved in your journal or sent to AI. You can disconnect at any time. Read our <a href="/privacy#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Privacy Policy</a> and <a href="/terms#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Terms of Service</a> before authorizing.</p>
+    {showConsent&&!connection.connected&&<section className="dj-consent dj-card"><h3>Connect your Oura account</h3><p>PlanWise requests read-only daily summaries, stress and workouts. You can decline additional categories. Measurements are retrieved only when needed and are not saved in your journal or sent to AI. You can disconnect at any time. Read our <a href="/privacy#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Privacy Policy</a> and <a href="/terms#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Terms of Service</a> before authorizing.</p>
       {!connection.configured&&<p className="dj-notice">Oura integration is not configured on this server yet.</p>}
       <div className="dj-actions"><button className="dj-secondary" onClick={()=>setShowConsent(false)}>Cancel</button><button className="dj-primary" disabled={!connection.configured||connectionBusy} onClick={connect}>Continue to Oura</button></div></section>}
     <div className="dj-section-head"><div><h2>Health overview</h2><p>Daily measurements from Oura</p></div><div className="dj-segments" aria-label="Trend interval">{[7,30].map(p=><button key={p} type="button" aria-pressed={period===p} className={period===p?'selected':''} onClick={()=>setPeriod(p)}>{p}D</button>)}</div></div>
@@ -170,31 +191,36 @@ function DailyJournal({entries=[],events=[],onSave}) {
       <article className="dj-card dj-measure"><div><span className="dj-mini teal">∿</span><span>Average HRV</span></div><strong>{record?.hrv??'—'} {record?.hrv!=null&&<em>ms</em>}</strong><small>Overnight measurement</small></article>
     </section>
 
+    {connection.connected&&<section className="dj-extended-health">
+      <article className="dj-card"><h2>Daytime stress</h2><div className="dj-detail-pair"><div><small>High stress</small><strong>{duration(record?.stressSeconds)}</strong></div><div><small>High recovery</small><strong>{duration(record?.recoverySeconds)}</strong></div></div>
+        <p>{record?.stressSummary?'Oura day summary: '+record.stressSummary:availability.stress==='not_authorized'?'Reconnect Oura to grant Stress permission.':availability.stress==='unavailable'?'Stress could not be synced.':'No stress summary for this date yet.'}</p></article>
+      <article className="dj-card"><h2>Workouts</h2>{record?.workouts?.length?<ul className="dj-workout-list">{record.workouts.map((w,index)=><li key={index}><b>{w.activity.replace(/_/g,' ')}</b><span>{duration(w.durationSeconds)}{w.intensity?' · '+w.intensity:''}</span></li>)}</ul>:<p>{availability.workout==='not_authorized'?'Reconnect Oura to grant Workout permission.':availability.workout==='unavailable'?'Workouts could not be synced.':'No workouts returned for this date.'}</p>}</article>
+    </section>}
     <section className="dj-bottom">
       <div className="dj-main-column">
-        <section className="dj-card dj-reflect"><header className="dj-card-head"><div><h2><span className="dj-ai-symbol">✦</span> Daily check-in</h2><p>Reflect in your own words, or simply choose a mood.</p></div>{existing&&<span className="dj-tag">Entry saved</span>}</header>
-          <div className="dj-mood-row">{MOODS.map(m=><button type="button" key={m.id} className={draft.mood===m.id?'selected':''} aria-pressed={draft.mood===m.id} onClick={()=>update('mood',m.id)}><span>{m.emoji}</span>{m.label}</button>)}</div>
-          <label className="dj-energy">Energy <input type="range" min="1" max="5" value={draft.energy} onChange={e=>update('energy',Number(e.target.value))}/><b>{draft.energy}/5</b></label>
-          <div className="dj-chat"><div className="dj-bubble assistant">How did your day go? Tell me about a win, a challenge, or something you want to remember.</div>
+        <section className="dj-card dj-reflect"><header className="dj-card-head"><div><h2><span className="dj-ai-symbol">✦</span> Daily check-in</h2><p>Just chat. Your journal is saved as you go.</p></div>{existing&&<span className="dj-tag">Entry saved</span>}</header>
+          <div className="dj-chat"><div className="dj-bubble assistant">{existing?'Welcome back. Anything else you want to remember about this day?':'How was your day? Tell me what happened, how you felt, or what is on your mind.'}</div>
             {chat.map((message,index)=><div key={index} className={'dj-bubble '+message.role}>{message.text}</div>)}
-            {thinking&&<div className="dj-bubble assistant" role="status">Reflecting…</div>}
+            {thinking&&<div className="dj-bubble assistant" role="status">Listening…</div>}
           </div>
-          {draftPatch&&<div className="dj-draft-preview"><b>AI journal draft</b><p>{draftPatch.reflection||draftPatch.completed||draftPatch.tomorrowFocus||'A draft of your check-in is ready.'}</p><button className="dj-secondary" onClick={useDraft}>Review and use draft</button></div>}
-          <form onSubmit={e=>{e.preventDefault();send();}} className="dj-compose"><textarea aria-label="Your daily reflection" placeholder="Today I…" value={input} maxLength={2500} onChange={e=>setInput(e.target.value)} rows={3}/><div className="dj-compose-footer"><button type="button" className="dj-link" onClick={saveNote} disabled={!input.trim()||thinking}>Use as note</button><button type="submit" className="dj-primary" disabled={thinking||!input.trim()||chat.length>=10}>Send to AI ↑</button></div></form>
-          {chat.length>=10&&<button type="button" className="dj-link" onClick={()=>{setChat([]);setDraftPatch(null);}}>Start a new conversation</button>}
+          <form onSubmit={e=>{e.preventDefault();send();}} className="dj-compose"><textarea aria-label="Your daily reflection" placeholder="Today I…" value={input} maxLength={2500} disabled={thinking||saving} onChange={e=>setInput(e.target.value)} rows={3} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><div className="dj-compose-footer"><button type="button" className="dj-link" onClick={save} disabled={!input.trim()||thinking||saving}>Save without AI</button><button type="submit" className="dj-primary" disabled={thinking||saving||!input.trim()}>Send ↑</button></div></form>
           {aiError&&<div className="dj-notice" role="alert">{aiError}</div>}
-          <p className="dj-privacy">Only the messages you send are shared with the AI provider. Oura measurements are not included.</p>
-          <div className="dj-actions"><button type="button" className="dj-secondary" onClick={()=>setShowEditor(v=>!v)}>{showEditor?'Hide details':'Edit journal details'}</button><button type="button" className="dj-primary" disabled={saving||thinking} onClick={()=>save()}>{saving?'Saving…':'Save check-in'}</button></div>
+          <p className="dj-privacy">Sending shares your message with the AI provider and saves your words and extracted details to this journal. Oura measurements are not included.</p>
           {saveMessage&&<p className="dj-save-msg" role="status">{saveMessage}</p>}
+          {unsaved&&<button type="button" className="dj-secondary" onClick={save} disabled={saving||thinking}>Save pending changes</button>}
         </section>
-        {showEditor&&<section className="dj-card dj-editor"><h2>Journal entry</h2>{[['completed','Completed'],['unfinished','Unfinished'],['reflection','Reflection'],['tomorrowFocus','Tomorrow’s focus']].map(([key,label])=><label key={key}>{label}<textarea rows={key==='reflection'?4:2} value={draft[key]} onChange={e=>update(key,e.target.value)}/></label>)}<button className="dj-primary" disabled={saving||thinking} onClick={()=>save()}>Save journal</button></section>}
+        <section className="dj-card dj-editor"><header className="dj-card-head"><div><h2>Journal entry</h2><p>{draft.reflection?'Automatically updated from your conversation.':'Your conversation will appear here.'}</p></div><button type="button" className="dj-secondary" onClick={()=>setShowEditor(v=>!v)}>{showEditor?'Done':'Edit'}</button></header>
+          {!showEditor&&<><p className="dj-entry-text">{draft.reflection||'No entry yet.'}</p>{draft.mood&&<span className="dj-tag">{MOODS.find(m=>m.id===draft.mood)?.label||draft.mood}</span>}{draft.completed&&<p><b>Completed: </b>{draft.completed}</p>}{draft.unfinished&&<p><b>Unfinished: </b>{draft.unfinished}</p>}{draft.tomorrowFocus&&<p><b>Next focus: </b>{draft.tomorrowFocus}</p>}</>}
+          {showEditor&&<><div className="dj-mood-row">{MOODS.map(m=><button type="button" key={m.id} className={draft.mood===m.id?'selected':''} aria-pressed={draft.mood===m.id} onClick={()=>update('mood',m.id)}><span>{m.emoji}</span>{m.label}</button>)}</div><label className="dj-energy">Energy <input type="range" min="1" max="5" value={draft.energy??3} onChange={e=>update('energy',Number(e.target.value))}/><b>{draft.energy==null?'Not recorded':draft.energy+'/5'}</b></label>
+            {[['completed','Completed'],['unfinished','Unfinished'],['reflection','Reflection'],['tomorrowFocus','Tomorrow’s focus']].map(([key,label])=><label key={key}>{label}<textarea rows={key==='reflection'?4:2} value={draft[key]} onChange={e=>update(key,e.target.value)}/></label>)}<button className="dj-primary" disabled={saving||thinking} onClick={()=>save()}>Save edits</button></>}
+        </section>
       </div>
       <aside className="dj-side-column">
         <section className="dj-card dj-calendar"><h2>Calendar snapshot</h2><p>Automatically pulled from your PlanWise calendar.</p><div className="dj-calendar-stats"><div><strong>{calendar.items.length}</strong><span>Scheduled items</span></div><div><strong>{duration(calendar.minutes*60)}</strong><span>Booked time</span></div></div>
           {calendar.items.length? <ul>{calendar.items.slice(0,6).map(e=><li key={e.id}><span>{new Date(e.start).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span><b>{e.title}</b></li>)}</ul>:<p>No scheduled items on this day.</p>}
           {calendar.items.length>6&&<small>+{calendar.items.length-6} more in your calendar</small>}
         </section>
-        <section className="dj-card dj-learning"><h2>Learning your routine</h2><div className="dj-learning-number"><strong>{Math.min(learnedDays,7)}</strong><span> / 7 days</span></div><div className="dj-progress"><i style={{width:Math.min(learnedDays/7,1)*100+'%'}}/></div><p>{learnedDays>=7?'Your journal is ready to inform Today Plan.':'Log your thoughts for seven days to unlock personalized Today Plan suggestions.'}</p></section>
+        <section className="dj-card dj-learning"><h2>Your routine</h2><div className="dj-learning-number"><strong>{learnedDays}</strong><span> journal days</span></div><p>Today Plan uses your goals and any past check-ins. No waiting period.</p></section>
         <section className="dj-card dj-history"><h2>Recent journal</h2>{entries.length?<ul>{entries.slice(0,7).map(entry=><li key={entry.date}><button type="button" className={selected===entry.date?'selected':''} onClick={()=>changeDay(entry.date)}><span>{MOODS.find(m=>m.id===entry.mood)?.emoji||'—'}</span><div><b>{new Date(entry.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</b><small>{entry.reflection||entry.tomorrowFocus||'Check-in'}</small></div><span>›</span></button></li>)}</ul>:<p>No entries yet. Your check-ins will appear here.</p>}</section>
       </aside>
     </section>

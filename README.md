@@ -27,10 +27,10 @@ The product has two learning loops:
 - Unfinished work
 - Reflection
 - Tomorrow's focus
-- 7-day learning progress
+- Conversational check-in with automatic journal saving
 
 ### Today Plan
-After 7 journal days, PlanWise can generate 3–5 optional daily tasks based on recent journal history and today's calendar. Suggestions are placed into open time and can be added to the calendar with one click.
+After a short, skippable goal conversation, Premium and Lifetime users can generate optional daily tasks based on their saved preferences, recent independent journal history and today's calendar. No journal-day minimum. Users select the proposed tasks before adding them. Apply migration 006 before deploying.
 
 ### Membership and Stripe
 - Basic: Calendar + Daily Journal

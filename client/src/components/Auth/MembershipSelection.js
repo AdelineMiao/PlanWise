@@ -22,7 +22,7 @@ function MembershipSelection({ membership }) {
       name: 'Premium',
       price: '$5',
       period: 'month',
-      description: 'Personalized daily planning after the 7-day learning period.',
+      description: 'Personalized daily planning from day one.',
       features: [
         'Everything in Basic',
         'Today Plan AI suggestions',

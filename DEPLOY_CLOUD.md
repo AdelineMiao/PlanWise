@@ -86,7 +86,7 @@ webhook secret, and live checkout is blocked unless explicitly enabled.
   updated only on the paying account. Check Stripe webhook delivery and Supabase
   `planwise_entitlements` records.
 - Sign in as a different account and confirm Basic; verify that Today Plan is
-  rejected at the API without entitlement. Verify seven journal days are required.
+  rejected at the API without entitlement. Verify a Premium user with zero journal days can complete the planning conversation and generate a plan. Apply `supabase/006_planning_profile.sql` first; verify profile ownership, edit and deletion.
 - Send a test cancellation or full refund: membership should revert if there are
   no other active entitlements. Duplicate webhook deliveries upsert the same
   entitlement rather than creating another one.

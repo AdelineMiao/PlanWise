@@ -62,9 +62,8 @@ function Sidebar({date,view,onChange,events,categories,now,hidden,toggleFilter,o
     </section>
     <section className="pwc-learning">
       <div className="pwc-learning-title"><span className="pwc-learning-icon">✦</span><strong>Your routine</strong></div>
-      <div className="pwc-learning-track"><span style={{width:Math.min(100,learnedDays/7*100)+'%'}}/></div>
-      <small>{Math.min(learnedDays,7)} of 7 journal days</small>
-      <p>{learnedDays<7?'Daily journals help PlanWise learn your preferences.':membership==='basic'?'Choose a paid plan to use Today Plan.':'Your personalized Today Plan is ready.'}</p>
+      <small>{learnedDays||0} journal days</small>
+      <p>{membership==='basic'?'Choose a paid plan to use Today Plan.':'Tell Today Plan your goals to get suggestions from day one.'}</p>
     </section>
   </aside>;
 }

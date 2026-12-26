@@ -51,7 +51,7 @@ function HomePage() {
             <div className="text-3xl">📓</div>
             <h3 className="mt-4 text-xl font-semibold text-gray-900">Journal → Today Plan</h3>
             <p className="mt-2 text-gray-600">
-              Journal for seven days. PlanWise learns energy, unfinished work, and recurring priorities, then starts generating optional daily task suggestions.
+              Tell PlanWise your goals and start planning today. Chat to capture your daily reflections automatically, and refine suggestions as your routine evolves.
             </p>
           </article>
         </div>

@@ -94,7 +94,7 @@ async function verifyDailyAccess(fetcher, access) {
 }
 const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 const score = value => number(value) !== null && value <= 100 ? value : null;
-function normalize(sleep, readiness, activity, periods) {
+function normalize(sleep, readiness, activity, periods, stress = [], workouts = []) {
   const days = new Map();
   function day(date) {
     if (!days.has(date)) days.set(date, { day: date, sleepScore: null, readinessScore: null, activityScore: null, steps: null, sleepSeconds: null, restingHeartRate: null, hrv: null });
@@ -112,19 +112,44 @@ function normalize(sleep, readiness, activity, periods) {
     const d = day(date); d.sleepSeconds = number(row.total_sleep_duration);
     d.restingHeartRate = number(row.lowest_heart_rate); d.hrv = number(row.average_hrv);
   }
+  for (const row of stress) {
+    const d = day(row.day);
+    d.stressSeconds = number(row.stress_high);
+    d.recoverySeconds = number(row.recovery_high);
+    d.stressSummary = ['restored','normal','stressful'].includes(row.day_summary) ? row.day_summary : null;
+  }
+  const workoutIds = new Set();
+  for (const row of workouts) {
+    if (typeof row.id === 'string' && workoutIds.has(row.id)) continue;
+    if (typeof row.id === 'string') workoutIds.add(row.id);
+    const start = Date.parse(row.start_datetime), end = Date.parse(row.end_datetime);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end-start > DAY) continue;
+    const d = day(row.day);
+    d.workouts ||= [];
+    d.workouts.push({ activity: typeof row.activity === 'string' ? row.activity.slice(0,80) : 'workout',
+      durationSeconds: Math.round((end-start)/1000), intensity: ['easy','moderate','hard'].includes(row.intensity) ? row.intensity : null });
+  }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
-async function loadDaily(fetcher, access, start, end) {
-  // Detailed sleep is supplemental. If access is forbidden, still show the
-  // authorized daily scores instead of treating every measurement as unavailable.
-  const result = await Promise.all([
+async function loadDailyData(fetcher, access, start, end) {
+  // These additional scopes are optional. An existing Daily-only connection
+  // must continue to show the daily scores without forcing a reconnect.
+  const optional = async type => {
+    try { return { rows: await collection(fetcher, access, type, start, end), status: 'available' }; }
+    catch (error) { return { rows: [], status: [401,403].includes(error.status) ? 'not_authorized' : 'unavailable' }; }
+  };
+  const [sleep, readiness, activity, periods, stress, workout] = await Promise.all([
     ...DAILY_TYPES.map(type => collection(fetcher, access, type, start, end)),
-    collection(fetcher, access, 'sleep', start, end).catch(error => {
-      if (error.status === 403) return [];
-      throw error;
-    }),
+    optional('sleep'), optional('daily_stress'), optional('workout'),
   ]);
-  return normalize(...result);
+  return {
+    days: normalize(sleep, readiness, activity, periods.rows, stress.rows, workout.rows),
+    availability: { sleepDetails: periods.status, stress: stress.status, workout: workout.status },
+  };
+}
+// Kept for compatibility with existing callers/tests.
+async function loadDaily(fetcher, access, start, end) {
+  return (await loadDailyData(fetcher, access, start, end)).days;
 }
 function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, env = process.env }) {
   const router = express.Router();
@@ -174,7 +199,7 @@ function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, e
       .or('operation_until.is.null,operation_until.lt.' + stamp()).select('user_id').maybeSingle());
     if (!pending) throw new OuraError(409, 'Already connected or connecting. Disconnect first, or try again.');
     const url = 'https://cloud.ouraring.com/oauth/authorize?' + new URLSearchParams({
-      response_type: 'code', client_id: config.id, scope: 'daily', redirect_uri: config.redirect, state,
+      response_type: 'code', client_id: config.id, scope: 'daily workout stress', redirect_uri: config.redirect, state,
     });
     res.json({ url });
   }));
@@ -225,18 +250,18 @@ function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, e
         if (!saved) { await revoke(fetcher, token.access); throw new OuraError(404, 'Oura was disconnected.'); }
       }
       if (Date.parse(claimed.expires_at) < Date.now() + 60000) await refresh();
-      let days;
-      try { days = await loadDaily(fetcher, token.access, start, end); }
+      let data;
+      try { data = await loadDailyData(fetcher, token.access, start, end); }
       catch (error) {
         if (error.status !== 401 || refreshed) throw error;
         await refresh();
-        days = await loadDaily(fetcher, token.access, start, end);
+        data = await loadDailyData(fetcher, token.access, start, end);
       }
       // Verify consent still exists immediately before returning data.
       const released = await checked(db().update({ operation_id: null, operation_until: null })
         .eq('user_id', userId).eq('operation_id', operation).select('user_id').maybeSingle());
       if (!released) throw new OuraError(404, 'Oura was disconnected.');
-      res.json({ days, syncedAt: stamp() });
+      res.json({ ...data, syncedAt: stamp() });
     } catch (error) {
       if (error.status === 401) await checked(db().delete().eq('user_id', userId).eq('operation_id', operation));
       throw error;
@@ -255,4 +280,4 @@ function createOuraRouter(express, { cloud, clientUrl, fetcher = global.fetch, e
   }));
   return router;
 }
-module.exports = { createOuraRouter, seal, unseal, validRange, normalize, loadDaily, exchange };
+module.exports = { createOuraRouter, seal, unseal, validRange, normalize, loadDaily, loadDailyData, exchange };

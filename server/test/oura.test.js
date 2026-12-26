@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const express=require('express');
-const {createOuraRouter,seal,unseal,validRange,normalize,loadDaily}=require('../oura');
+const {createOuraRouter,seal,unseal,validRange,normalize,loadDaily,loadDailyData}=require('../oura');
 const {sanitizeMessages,cleanResult}=require('../journal');
 const day='2026-12-25';
 test('encrypted tokens authenticate ciphertext and account',()=>{
@@ -39,7 +39,7 @@ test('Oura collection pagination includes bearer and user agent and filters date
     if(u.pathname.endsWith('daily_sleep')&&!u.searchParams.has('next_token')) return Response.json({data:[{day,score:80}],next_token:'next'});
     return Response.json({data:[{day:'2025-01-01',score:99}]});
   },'x',day,day);
-  assert.equal(calls.length,5);assert.equal(data.length,1);assert.equal(data[0].sleepScore,80);
+  assert.equal(calls.length,7);assert.equal(data.length,1);assert.equal(data[0].sleepScore,80);
 });
 function makeDb(){
   const rows=new Map();
@@ -84,7 +84,7 @@ test('OAuth routes require auth, bind state to account, consume it once, refresh
     }
     if(url.includes('/oauth/revoke'))return Response.json({});
     if(denyDaily && url.includes('/daily_readiness?'))return Response.json({},{status:403});
-    if(denySleepDetail && url.includes('/sleep?'))return Response.json({},{status:403});
+    if(denySleepDetail && (url.includes('/sleep?') || url.includes('/daily_stress?') || url.includes('/workout?')))return Response.json({},{status:403});
     if(url.includes('/daily_sleep?'))return Response.json({data:[{day,score:89}]});
     return Response.json({data:[]});
   };
@@ -95,7 +95,7 @@ test('OAuth routes require auth, bind state to account, consume it once, refresh
   assert.equal((await req('/status','')).status,401);
   const start=await req('/connect','a','POST');assert.equal(start.status,200);
   const url=new URL(start.body.url),state=url.searchParams.get('state');
-  assert.equal(url.searchParams.get('scope'),'daily');
+  assert.equal(url.searchParams.get('scope'),'daily workout stress');
   assert.equal(db.rows.get('a').state_hash===state,false);
   assert.equal((await req('/complete','b','POST',{code:'code',state})).status,400);
   assert.equal((await req('/complete','a','POST',{code:'code',state})).status,200);
@@ -112,6 +112,7 @@ test('OAuth routes require auth, bind state to account, consume it once, refresh
   denySleepDetail=true;
   const result=await req('/daily?start='+day+'&end='+day,'a');
   assert.equal(result.status,200);assert.equal(result.body.days[0].sleepScore,89);assert.equal(refreshes,1);
+  assert.equal(result.body.availability.workout,'not_authorized');assert.equal(result.body.availability.stress,'not_authorized');
   assert(!JSON.stringify(result.body).includes('access2'));
   assert.equal((await req('/daily?start='+day+'&end='+day,'b')).status,404);
   assert.equal((await req('/disconnect','a','DELETE')).body.connected,false);
@@ -132,4 +133,20 @@ test('journal reflection validates only manual messages and known draft fields',
   const input=sanitizeMessages([{role:'user',text:'Good day',oura:{readiness:90}}]);
   assert.deepEqual(input,[{role:'user',text:'Good day'}]);
   assert.deepEqual(cleanResult({reply:'Nice!',mood:'good',energy:0,reflection:'Good day',readiness:90}),{reply:'Nice!',draft:{mood:'good',reflection:'Good day'}});
+});
+
+test('optional stress and workouts preserve real values and deduplicate workouts',async()=>{
+  const data=await loadDailyData(async url=>{
+    if(url.includes('/daily_stress?'))return Response.json({data:[{day,stress_high:1800,recovery_high:900,day_summary:'normal'}]});
+    if(url.includes('/workout?')) {
+      const record={id:'w',day,activity:'walking',intensity:'easy',start_datetime:day+'T10:00:00Z',end_datetime:day+'T10:45:00Z'};
+      return Response.json({data:[record,record]});
+    }
+    return Response.json({data:[]});
+  },'x',day,day);
+  assert.equal(data.availability.workout,'available');
+  assert.equal(data.days[0].stressSeconds,1800);
+  assert.equal(data.days[0].workouts.length,1);
+  assert.equal(data.days[0].workouts[0].durationSeconds,2700);
+  assert(!JSON.stringify(data).includes('calories'));
 });
