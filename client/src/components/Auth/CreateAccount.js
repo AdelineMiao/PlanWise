@@ -1,64 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../Services/supabase';
 
 function CreateAccount({ loginUser }) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
-  const [users, setUsers] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  
-  // Load saved users from local storage
-  useEffect(() => {
-    const savedUsers = localStorage.getItem('users');
-    if (savedUsers) {
-      setUsers(JSON.parse(savedUsers));
-    }
-  }, []);
-  
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Basic validation
-    if (!firstName || !lastName || !username || !password || !confirmPassword) {
-      setError('Please fill in all fields');
-      return;
+    if (busy) return;
+    setError(''); setNotice('');
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || password.length < 8) {
+      setError('Complete every field. Your password must have at least 8 characters.'); return;
     }
-    
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-    
-    // Check if username already exists
-    if (users.some(user => user.username === username)) {
-      setError('Username already exists');
-      return;
-    }
-    
-    // Create new user
-    const newUser = {
-      firstName,
-      lastName,
-      username,
-      password,
-      createdAt: new Date().toISOString()
-    };
-    
-    // Save user to local storage
-    const updatedUsers = [...users, newUser];
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
-    
-    // Login the user
-    loginUser(newUser);
-    
-    // Navigate to membership selection
-    navigate('/membership');
+    if (password !== confirmPassword) { setError('Passwords do not match'); return; }
+    setBusy(true);
+    try {
+      const { data, error: authError } = await supabase.auth.signUp({
+        email: email.trim(), password,
+        options: {
+          data: { firstName: firstName.trim(), lastName: lastName.trim() },
+          emailRedirectTo: window.location.origin + '/smart-event-entry',
+        },
+      });
+      if (authError) throw authError;
+      if (data.session) {
+        loginUser(data.session);
+        navigate('/smart-event-entry', { replace: true });
+      } else {
+        setNotice('Check your email for a confirmation link. Then sign in to PlanWise.');
+      }
+    } catch (err) { setError(err.message || 'Unable to create your account.'); }
+    finally { setBusy(false); }
   };
-  
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
@@ -81,6 +63,7 @@ function CreateAccount({ loginUser }) {
           </div>
         )}
         
+        {notice && <p className="text-sm text-green-700">{notice}</p>}
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm -space-y-px">
             <div>
@@ -114,18 +97,18 @@ function CreateAccount({ loginUser }) {
               />
             </div>
             <div>
-              <label htmlFor="username" className="sr-only">
-                Username
+              <label htmlFor="email" className="sr-only">
+                Email
               </label>
               <input
-                id="username"
-                name="username"
-                type="text"
+                id="email"
+                name="email"
+                type="email"
                 required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                placeholder="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div>
@@ -163,9 +146,10 @@ function CreateAccount({ loginUser }) {
           <div>
             <button
               type="submit"
+              disabled={busy}
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
             >
-              Create Account
+              {busy ? "Please wait..." : "Create Account"}
             </button>
           </div>
           
