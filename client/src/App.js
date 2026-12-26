@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
+import AdminDashboard from './components/Admin/AdminDashboard';
 import HomePage from './components/HomePage';
 import Login from './components/Auth/Login';
 import CreateAccount from './components/Auth/CreateAccount';
@@ -15,7 +16,9 @@ function App() {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [entitlement, setEntitlement] = useState(null);
+  const [adminPermission, setAdminPermission] = useState(null);
   const userId = session?.user?.id;
+  const isAdmin = Boolean(userId && adminPermission?.userId === userId && adminPermission?.allowed);
   const membership = userId && entitlement?.userId === userId ? entitlement.plan : 'basic';
 
   useEffect(() => {
@@ -47,11 +50,47 @@ function App() {
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [userId, refreshMembership]);
 
+  useEffect(() => {
+    if (!userId) { setAdminPermission(null); return undefined; }
+    let active = true;
+    const refresh = () => api.adminAccess()
+      .then(result => { if (active) setAdminPermission({ userId, allowed: result.allowed === true }); })
+      .catch(() => { if (active) setAdminPermission({ userId, allowed: false }); });
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.removeEventListener('focus', refresh); };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let lastDay = '', inFlight = false, retryAfter = 0;
+    const track = () => {
+      if (document.visibilityState !== 'visible') return;
+      const today = new Date().toISOString().slice(0, 10);
+      if (lastDay === today || inFlight || Date.now() < retryAfter) return;
+      inFlight = true;
+      retryAfter = Date.now() + 60000;
+      api.recordActivity().then(() => { lastDay = today; }).catch(() => {}).finally(() => { inFlight = false; });
+    };
+    track();
+    window.addEventListener('focus', track);
+    window.addEventListener('pointerdown', track, { passive: true });
+    window.addEventListener('keydown', track);
+    document.addEventListener('visibilitychange', track);
+    return () => {
+      window.removeEventListener('focus', track);
+      window.removeEventListener('pointerdown', track);
+      window.removeEventListener('keydown', track);
+      document.removeEventListener('visibilitychange', track);
+    };
+  }, [userId]);
+
   const logoutUser = useCallback(async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
     setSession(null);
     setEntitlement(null);
+    setAdminPermission(null);
   }, []);
 
   if (!supabase) return <main className="p-8">PlanWise cloud setup is incomplete. Configure Supabase and redeploy.</main>;
@@ -72,7 +111,10 @@ function App() {
         <Route path="/create-account" element={user ? <Navigate to="/smart-event-entry" replace /> : <CreateAccount loginUser={setSession} />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/smart-event-entry" element={user
-          ? <SmartEventEntry key={user.id} user={user} membership={membership} logoutUser={logoutUser} />
+          ? <SmartEventEntry key={user.id} user={user} membership={membership} logoutUser={logoutUser} isAdmin={isAdmin} />
+          : <Navigate to="/login" replace />} />
+        <Route path="/admin" element={user
+          ? <AdminDashboard key={user.id} user={user} logoutUser={logoutUser} />
           : <Navigate to="/login" replace />} />
         <Route path="/membership" element={user
           ? <MembershipSelection membership={membership} />
