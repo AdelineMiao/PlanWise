@@ -38,6 +38,10 @@ After 7 journal days, PlanWise can generate 3–5 optional daily tasks based on 
 - Lifetime: Today Plan with one-time payment
 - Stripe Checkout is created and verified on the backend.
 
+## Cloud accounts and secure billing
+
+This branch uses Supabase Auth, per-user Postgres storage, and authenticated Stripe Checkout plus webhooks. See [the cloud deployment guide](DEPLOY_CLOUD.md) for setup and the database migration. Supabase credentials are required to run this version.
+
 ## Architecture
 
 ```
@@ -114,7 +118,7 @@ server/server.js
 
 ## Data storage
 
-This prototype keeps user calendar and journal data in browser `localStorage`, keyed by the local username. Authentication is still prototype-level and should be replaced with a real database/auth layer before production deployment.
+Cloud accounts use Supabase Auth and row-level security; calendars and journals are isolated by authenticated user ID. Billing entitlement writes are server-only. Old demo accounts and local data are not automatically migrated.
 
 ## Security
 
