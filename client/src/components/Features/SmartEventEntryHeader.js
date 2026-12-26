@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, onFeatureChange }) {
+function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, onFeatureChange, isAdmin }) {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -44,6 +44,7 @@ function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, o
               <div className="hidden font-medium text-gray-800 sm:block">
                 {user?.firstName} {user?.lastName}
               </div>
+              {isAdmin && <button onClick={() => navigate('/admin')} className="rounded-md bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">Admin</button>}
               <button onClick={handleLogout} className="btn btn-secondary btn-sm">
                 Logout
               </button>

@@ -84,7 +84,14 @@ const health = async () => {
 
 const getMembership = async () => (await http.get(API_URL + '/membership')).data;
 
+const adminAccess = async () => (await http.get(API_URL + '/admin/access')).data;
+const adminOverview = async () => (await http.get(API_URL + '/admin/overview')).data;
+const adminUsers = async params => (await http.get(API_URL + '/admin/users', { params })).data;
+const adminPayments = async page => (await http.get(API_URL + '/admin/payments', { params: { page } })).data;
+const recordActivity = async () => { await http.post(API_URL + '/activity', {}); };
+
 const api = {
+  adminAccess, adminOverview, adminUsers, adminPayments, recordActivity,
   getMembership,
   planRequest,
   getDailySuggestions,

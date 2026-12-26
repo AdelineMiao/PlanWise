@@ -5,6 +5,7 @@ const cors = require('cors');
 const stripeFactory = require('stripe');
 const cloud = require('./cloud');
 const { billingController } = require('./billing');
+const { createAdminRouter, recordActivity } = require('./admin');
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -41,6 +42,8 @@ const billing = billingController(stripe, PRICE_IDS, clientUrl);
 // Stripe signature verification needs the raw request body, before JSON parsing.
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), billing.webhook);
 app.use(express.json({ limit: '1mb' }));
+app.use('/api/admin', createAdminRouter(express, { cloud, stripe }));
+app.post('/api/activity', cloud.requireUser, recordActivity(cloud));
 
 function pad(value) {
   return String(value).padStart(2, '0');
