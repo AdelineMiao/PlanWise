@@ -95,7 +95,7 @@ function AccountApp() {
     setAdminPermission(null);
   }, []);
 
-  if (!supabase) return <main className="p-8">PlanWise cloud setup is incomplete. Configure Supabase and redeploy.</main>;
+  if (!supabase) return <Routes><Route path="/" element={<HomePage />} /><Route path="*" element={<main className="p-8">PlanWise cloud setup is incomplete. Configure Supabase and redeploy.</main>} /></Routes>;
   if (!ready) return <main className="p-8">Loading your secure session…</main>;
 
   const user = session?.user ? {
@@ -107,7 +107,7 @@ function AccountApp() {
 
   return (
       <Routes>
-        <Route path="/" element={user ? <Navigate to="/smart-event-entry" replace /> : <HomePage />} />
+        <Route path="/" element={<HomePage user={user} />} />
         <Route path="/login" element={user ? <Navigate to="/smart-event-entry" replace /> : <Login loginUser={setSession} />} />
         <Route path="/create-account" element={user ? <Navigate to="/smart-event-entry" replace /> : <CreateAccount loginUser={setSession} />} />
         <Route path="/reset-password" element={<ResetPassword />} />

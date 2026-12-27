@@ -71,6 +71,13 @@ release rather than creating a self-referential commit.
 ### Today Plan
 After a short, skippable goal conversation, Premium and Lifetime users can generate optional daily tasks based on their saved preferences, recent independent journal history and today's calendar. No journal-day minimum. Users select the proposed tasks before adding them. Apply migration 006 before deploying.
 
+### Daily habits and streaks
+- Add a preset or custom daily hobby and set its duration.
+- Check in explicitly from the habit list or monthly streak calendar.
+- See accurate current/best streaks, including history and archived hobbies.
+- Today Plan proposes conflict-free hobby time alongside its AI-generated plan; users approve adding tasks to the calendar. Habit data is processed locally for these suggestions, not sent to the AI provider.
+- Apply `supabase/007_habit_streaks.sql` before deploying. Habits are saved per account; the existing workspace remains usable if the migration is missing.
+
 ### Membership and Stripe
 - Basic: Calendar + Daily Journal
 - Premium: Today Plan

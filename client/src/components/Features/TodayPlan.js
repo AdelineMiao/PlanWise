@@ -3,6 +3,8 @@ import api from '../../Services/openAIservice';
 import {journalDay,shiftDay,duration} from './journalData';
 import {summarizeOura} from './ouraContext';
 import './TodayPlan.css';
+import { HabitPanel } from './Habits';
+import { habitSuggestions } from './habitMath';
 
 const prompts=[
   {key:'goals',title:'What are you working toward right now?',example:'For example: prepare for a statistics exam, build a consistent exercise routine, finish a project.'},
@@ -33,7 +35,7 @@ function OuraContext({today}){
   const context=data?summarizeOura(data.days||[],today):null;
   const current=context?.current;
   return <section className="tp-card tp-context">
-    <div className="tp-card-heading"><div><div className="tp-overline">Oura · context</div><h3>Activity & recovery history</h3></div><button type="button" className="tp-quiet" onClick={data?()=>{++requestId.current;setData(null);setError('');}:load} disabled={loading}>{loading?'Syncing…':data?'Hide':'Show history'}</button></div>
+    <div className="tp-card-heading"><div><h3>Activity & recovery history</h3></div><button type="button" className="tp-quiet" onClick={data?()=>{++requestId.current;setData(null);setError('');}:load} disabled={loading}>{loading?'Syncing…':data?'Hide':'Show history'}</button></div>
     <p className="tp-muted">Review your recent data alongside the plan. These measurements stay separate from AI and are not used to change your calendar automatically.</p>
     {error&&<p role="alert" className="tp-notice">{error}</p>}
     {context&&<><div className="tp-context-grid">
@@ -48,7 +50,7 @@ function OuraContext({today}){
     </>}
   </section>;
 }
-function TodayPlan({events=[],journalEntries=[],onAddEvents,membership}){
+function TodayPlan({events=[],journalEntries=[],onAddEvents,membership,habitStore,onOpenHabits}){
   const today=journalDay(),premiumLocked=membership==='basic';
   const [profile,setProfile]=useState(null),[profileLoading,setProfileLoading]=useState(!premiumLocked),[profileError,setProfileError]=useState('');
   const [loadFailed,setLoadFailed]=useState(false),[loadAttempt,setLoadAttempt]=useState(0);
@@ -73,7 +75,10 @@ function TodayPlan({events=[],journalEntries=[],onAddEvents,membership}){
       // authenticated user's profile and independent stored journal.
       const result=await api.getDailySuggestions({events,today});
       if(!alive.current)return;
-      setPlan(result);setChosen((result.scheduled_events||[]).map((_,i)=>i));
+      const aiEvents=result.scheduled_events||[];
+      const habitEvents=habitStore && !habitStore.loading ? habitSuggestions(habitStore.habits,habitStore.checkins,[...events,...aiEvents],new Date(),today) : [];
+      const scheduled=[...aiEvents,...habitEvents].sort((a,b)=>+new Date(a.start)-+new Date(b.start));
+      setPlan({...result,scheduled_events:scheduled});setChosen(scheduled.map((_,i)=>i));
       if(result.unscheduled?.length)setMessage(result.unscheduled.length+' suggestion(s) did not fit into your open time today.');
     }catch(e){if(alive.current)setMessage(errorText(e,'Could not generate your plan. Try again.'));}
     finally{if(alive.current)setLoading(false);}
@@ -115,17 +120,18 @@ function TodayPlan({events=[],journalEntries=[],onAddEvents,membership}){
   }
   const onboarding=!profile||editing;
   return <main className="tp-page"><div className="tp-shell">
-    <header className="tp-header"><div><p className="tp-overline">{new Date(today+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</p><h1>Today Plan</h1><p>Make time for what matters to you.</p></div><span className="tp-date-pill">{journalEntries.length} journal days</span></header>
+    <header className="tp-header"><div><p className="tp-overline">{new Date(today+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</p><h1>Today Plan</h1></div></header>
     {premiumLocked?<section className="tp-card"><h2>Personalized planning is Premium</h2><p>Your journal and calendar remain available on the Basic plan.</p></section>:profileLoading?<section className="tp-card" role="status">Loading your preferences…</section>:loadFailed?<section className="tp-card"><p role="alert" className="tp-notice">{profileError}</p><button className="tp-primary" type="button" onClick={()=>setLoadAttempt(n=>n+1)}>Retry loading preferences</button></section>:<>
       {profileError&&<p className="tp-notice" role="alert">{profileError}</p>}
-      {onboarding?<section className="tp-card tp-onboarding">
-        <div className="tp-card-heading"><div><p className="tp-overline">PlanWise assistant</p><h2>{editing?'Update your goals':'Let’s get to know you'}</h2></div>{editing&&<button className="tp-quiet" type="button" disabled={profileSaving} onClick={()=>setEditing(false)}>Cancel</button>}</div>
+      {onboarding?<div className="tp-layout tp-onboarding-layout"><section className="tp-card tp-onboarding">
+        <div className="tp-card-heading"><div><h2>{editing?'Update your goals':'Let’s get to know you'}</h2></div>{editing&&<button className="tp-quiet" type="button" disabled={profileSaving} onClick={()=>setEditing(false)}>Cancel</button>}</div>
         <div className="tp-progress" aria-label={'Question '+(step+1)+' of 3'}>{prompts.map((q,i)=><span key={q.key} className={i<=step?'active':''}/>)}</div>
         <div className="tp-dialog"><div className="tp-assistant">Tell me a little about your life and I’ll use it for future plans. You can skip any question.</div>{prompts.slice(0,step).map(q=><React.Fragment key={q.key}><div className="tp-assistant">{q.title}</div><div className="tp-user">{answers[q.key]||'Skipped'}</div></React.Fragment>)}<div className="tp-assistant"><b>{prompts[step].title}</b><small>{prompts[step].example}</small></div></div>
+        {step===0&&<div className="tp-goal-options" aria-label="Suggested goals">{['Prepare for an exam','Build a hobby','Move more','Finish a project','Learn a skill','Create a calmer routine'].map(goal=><button type="button" key={goal} disabled={profileSaving} aria-pressed={answer.split('; ').includes(goal)} onClick={()=>setAnswer(old=>old.split('; ').includes(goal)?old.split('; ').filter(v=>v!==goal).join('; '):[old.trim(),goal].filter(Boolean).join('; '))}>{goal}</button>)}</div>}
         <form onSubmit={e=>{e.preventDefault();advance();}}><textarea aria-label={prompts[step].title} maxLength={1500} rows={3} value={answer} disabled={profileSaving} onChange={e=>setAnswer(e.target.value)} placeholder="Tell me in your own words…" />
         <div className="tp-actions"><button className="tp-quiet" type="button" disabled={profileSaving} onClick={()=>advance(true)}>Skip</button>{step>0&&<button className="tp-quiet" type="button" disabled={profileSaving} onClick={()=>{const next={...answers,[prompts[step].key]:answer};setAnswers(next);setStep(step-1);setAnswer(next[prompts[step-1].key]);}}>Back</button>}<button className="tp-primary" type="submit" disabled={profileSaving||!answer.trim()}>{profileSaving?'Saving…':step===2?'Start my plan':'Send ↑'}</button></div></form>
         <p className="tp-muted">Your answers are saved to your account and used by the AI planning assistant. Don't enter Oura measurements or details you do not want shared with the AI provider. You can edit or delete preferences anytime.</p>
-      </section>:<div className="tp-layout">
+      </section>{habitStore&&<HabitPanel store={habitStore} today={today} onOpen={onOpenHabits} onAddEvents={onAddEvents} events={events}/>}</div>:<div className="tp-layout">
         <div className="tp-main">
           <section className="tp-card"><div className="tp-card-heading"><div><h2>{plan?'Your suggested plan':'Plan the rest of today'}</h2><p className="tp-muted">Based on your saved goals, journal and open calendar time.</p></div><button type="button" className="tp-primary" disabled={loading||adding||profileSaving} onClick={generate}>{loading?'Preparing…':plan?'Regenerate':'Generate plan'}</button></div>
             {loading&&<p role="status" className="tp-muted">Finding time for your goals…</p>}
@@ -137,10 +143,10 @@ function TodayPlan({events=[],journalEntries=[],onAddEvents,membership}){
           </section>
           <OuraContext today={today}/>
         </div>
-        <aside className="tp-card tp-profile"><div className="tp-card-heading"><h2>Your goals</h2><button type="button" className="tp-quiet" disabled={loading||adding||profileSaving} onClick={startEdit}>Edit</button></div>
+        <aside className="tp-main">{habitStore&&<HabitPanel store={habitStore} today={today} onOpen={onOpenHabits} onAddEvents={onAddEvents} events={events}/>}<section className="tp-card tp-profile"><div className="tp-card-heading"><h2>Your goals</h2><button type="button" className="tp-quiet" disabled={loading||adding||profileSaving} onClick={startEdit}>Edit</button></div>
           {prompts.map(q=><div key={q.key} className="tp-profile-field"><small>{q.key==='goals'?'Priorities':q.key==='deadlines'?'Upcoming dates':'Routine & preferences'}</small><p>{profile[q.key]||'Not set'}</p></div>)}
           <button className="tp-link" type="button" disabled={loading||adding||profileSaving} onClick={clearProfile}>Delete saved preferences</button>
-        </aside>
+        </section></aside>
       </div>}
     </>}
   </div></main>;

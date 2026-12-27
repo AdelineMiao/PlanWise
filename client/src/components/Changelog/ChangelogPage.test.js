@@ -56,7 +56,7 @@ test('filters categories, supports overlapping updates and searches across histo
 test('homepage and signed-in header expose accessible changelog links', () => {
   const home = render(<MemoryRouter><HomePage /></MemoryRouter>);
   expect(screen.getByRole('link', { name: 'What’s new?' }).getAttribute('href')).toBe('/changelog');
-  expect(screen.getByRole('link', { name: 'Changelog' }).getAttribute('href')).toBe('/changelog');
+  expect(within(screen.getByRole('navigation', {name:'Homepage navigation'})).getByRole('link', { name: 'Changelog' }).getAttribute('href')).toBe('/changelog');
   home.unmount();
   render(<MemoryRouter><SmartEventEntryHeader user={{ firstName:'Test' }} membership="basic" currentFeature="calendar" onFeatureChange={jest.fn()} logoutUser={jest.fn()} /></MemoryRouter>);
   const link = screen.getByRole('link', { name: 'Changelog' });

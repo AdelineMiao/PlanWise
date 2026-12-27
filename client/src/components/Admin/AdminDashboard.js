@@ -212,7 +212,7 @@ export default function AdminDashboard({ user, logoutUser }) {
   const logout=async()=>{try{await logoutUser();navigate('/');}catch{setError('Could not sign out. Please try again.');}};
   return <div className="pw-admin">
     <header className="pw-admin-top">
-      <div className="pw-admin-brand"><span className="pw-admin-logo">P</span><div><strong>PlanWise</strong><small>Owner console</small></div></div>
+      <Link to="/" className="pw-admin-brand" aria-label="PlanWise home"><span className="pw-admin-logo">P</span><div><strong>PlanWise</strong><small>Owner console</small></div></Link>
       <div className="pw-admin-top-actions">{data&&<span className={'pw-admin-mode '+(data.test_mode?'test':'live')}>{data.test_mode?'TEST MODE':'LIVE MODE'}</span>}
         <span className="pw-admin-owner">{user.email}</span><Link to="/smart-event-entry">Back to PlanWise</Link><button onClick={logout}>Sign out</button></div>
     </header>

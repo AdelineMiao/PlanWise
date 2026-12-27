@@ -4,6 +4,17 @@ Product updates grouped by version, with the newest version first.
 
 Version labels describe product milestones and ongoing releases, independently of GitHub tags and npm package versions.
 
+## v2.9 — A calmer workspace & daily habits
+
+A fresh visual direction, an interactive planning preview, and real habit streaks that fit into your calendar.
+
+- **Added:** Try a hands-on, interactive planner on the redesigned homepage before signing in.
+- **Added:** Choose daily hobbies or create custom habits, explicitly check in, and explore current and best streaks in a monthly calendar.
+- **Added:** Today Plan suggests available time for unfinished hobbies without automatically adding events or counting them as completed.
+- **Improved:** Click the PlanWise brand to return to the public homepage while keeping your session.
+- **Improved:** Calendar, Journal, Today Plan, account, billing, legal, changelog and administration screens share a restrained paper-and-green visual system.
+- **Improved:** Calendar conflict confirmation replaces the event-detail dialog instead of stacking dialogs.
+
 ## v2.8.2 — Version at a glance
 
 Find the current PlanWise version and release history right from the workspace.
@@ -112,7 +123,7 @@ The project begins.
 
 ## Technical history
 
-The internal [commit audit](docs/changelog-commits.json) preserves 112 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
+The internal [commit audit](docs/changelog-commits.json) preserves 113 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
 
 The website reads [changelogData.json](client/src/components/Changelog/changelogData.json). For future updates, use the release workflow in [AGENTS.md](AGENTS.md), then run:
 

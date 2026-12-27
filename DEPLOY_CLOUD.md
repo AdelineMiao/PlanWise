@@ -121,3 +121,12 @@ migration or live billing activation.
 
 The unit tests use mocked Stripe and persistence; they do not charge a card or
 prove that your external Supabase/Stripe configuration is ready.
+
+### Habit streaks (v2.9)
+Before deploying the habit update, run `supabase/007_habit_streaks.sql` in the
+existing Supabase project's SQL Editor. It adds two account-isolated tables
+without modifying existing events, journal entries, profiles, or billing.
+The calendar still loads if this migration has not been applied; habit data
+will show a retryable error. Sign in with two test accounts and confirm that
+each can see only its own habits/check-ins. Check that scheduling a habit
+does not count as completing it and that archived habits retain their history.

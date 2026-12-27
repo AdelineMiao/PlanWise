@@ -3,6 +3,9 @@ import CalendarWorkspace from './CalendarWorkspace';
 import './CalendarWorkspace.css';
 import SmartEventEntryHeader from './SmartEventEntryHeader';
 import VersionLink from '../Changelog/VersionLink';
+import useHabits from './useHabits';
+import { HabitDialog } from './Habits';
+import { journalDay } from './journalData';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
@@ -22,11 +25,16 @@ function toCalendarEvent(event, fallbackId) {
     source: event.source || 'user',
     categoryId: event.categoryId || null,
     categoryName: event.categoryName || '',
+    ...(event.habitId ? { habitId: event.habitId } : {}),
   };
 }
 
 function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
   const userId = user.id;
+  const habitStore = useHabits(userId);
+  const [habitDialog, setHabitDialog] = useState(null);
+  const openHabits = useCallback(id => setHabitDialog({id}), []);
+  const closeHabits = useCallback(() => setHabitDialog(null), []);
   const loadSequence = useRef(0);
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudError, setCloudError] = useState('');
@@ -273,11 +281,12 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
     finally {setSyncBusy(false);}
   };
 
+  const addEventsForHabits = incoming => addEvents(incoming);
   const renderCalendar = () => (
     <main className={'pwc-layout'+(chatOpen?'':' no-chat')}>
       <CalendarWorkspace user={user} events={events} categories={categories} date={date} view={view}
         setDate={setDate} setView={setView} learnedDays={learnedDays} membership={membership}
-        chatOpen={chatOpen} toggleChat={()=>setChatOpen(open=>!open)}
+        onShowHabits={() => openHabits(null)} chatOpen={chatOpen} toggleChat={()=>setChatOpen(open=>!open)}
         onAdd={event=>addEvents([event])} onDelete={deleteSingleEvent} onClear={clearAllEvents}
         onSaveCategory={saveCategory} onDeleteCategory={removeCategory} onAssignCategory={assignCategory} onReschedule={changeEventTime}
         busy={syncBusy||isProcessing}/>
@@ -326,8 +335,11 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
           journalEntries={journalEntries}
           onAddEvents={addEvents}
           membership={membership}
+          habitStore={habitStore}
+          onOpenHabits={openHabits}
         />
       )}
+      {habitDialog && <HabitDialog store={habitStore} today={journalDay()} initialId={habitDialog.id} onClose={closeHabits} events={events} onAddEvents={addEventsForHabits}/>}
       <footer className="pwc-version-footer" aria-label="PlanWise version"><VersionLink newTab /></footer>
     </div>
   );

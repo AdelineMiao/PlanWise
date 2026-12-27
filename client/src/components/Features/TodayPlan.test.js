@@ -39,3 +39,22 @@ test('historical averages use only available preceding days, not the selected da
   const result=summarizeOura([{day:shiftDay(today,-1),readinessScore:80},{day:shiftDay(today,-2),readinessScore:null},{day:today,readinessScore:60}],today);
   expect(result.readinessAverage).toBe(80);expect(result.readinessDays).toBe(1);
 });
+
+test('Today Plan proposes a hobby in open time and waits for explicit calendar confirmation',async()=>{
+  jest.useFakeTimers().setSystemTime(new Date(2026,11,27,10,0));
+  try{
+    api.getPlanningProfile.mockResolvedValue({profile:{goals:'Study',deadlines:'',routine:''}});
+    api.getDailySuggestions.mockResolvedValue({summary:'Plan today',scheduled_events:[{title:'Study',start:new Date(2026,11,27,10,15).toISOString(),end:new Date(2026,11,27,11,15).toISOString()}]});
+    const add=jest.fn().mockResolvedValue([]);
+    const store={habits:[{id:'h',name:'Read',minutes:20,startedOn:'2026-12-27',archived:false}],checkins:[],loading:false,busy:false,error:'',toggle:jest.fn(),add:jest.fn(),archive:jest.fn(),reload:jest.fn()};
+    render(<TodayPlan events={[]} membership="premium" onAddEvents={add} habitStore={store} onOpenHabits={jest.fn()}/>);
+    await screen.findByText('Your goals');
+    fireEvent.click(screen.getByRole('button',{name:'Generate plan'}));
+    await screen.findByText('Plan today');
+    expect(screen.getByText('Daily habit · check in when completed.')).toBeTruthy();
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'Add selected to Calendar'}));
+    await waitFor(()=>expect(add).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({title:'Read',habitId:'h',start:new Date(2026,11,27,11,15).toISOString()})])));
+    expect(store.toggle).not.toHaveBeenCalled();
+  }finally{jest.useRealTimers();}
+});

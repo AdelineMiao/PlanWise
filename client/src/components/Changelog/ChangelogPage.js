@@ -44,7 +44,7 @@ export default function ChangelogPage() {
     <header className="change-top">
       <div className="change-top-inner">
         <Link to="/" className="change-brand"><span aria-hidden="true">P</span>PlanWise</Link>
-        <nav aria-label="Public navigation"><Link to="/changelog" aria-current="page">Changelog</Link><Link to="/privacy">Privacy</Link><Link to="/" className="change-open">Open PlanWise <span aria-hidden="true">↗</span></Link></nav>
+        <nav aria-label="Public navigation"><Link to="/changelog" aria-current="page">Changelog</Link><Link to="/privacy">Privacy</Link><Link to="/smart-event-entry" className="change-open">Open PlanWise <span aria-hidden="true">↗</span></Link></nav>
       </div>
     </header>
     <main className="change-shell">

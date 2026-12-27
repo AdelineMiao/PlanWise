@@ -57,14 +57,10 @@ function Sidebar({date,view,onChange,events,categories,now,hidden,toggleFilter,o
     <section className="pwc-sidebar-section pwc-upcoming">
       <h3>Coming up</h3>
       {upcoming.length?upcoming.map(e=><button key={e.id} type="button" className="pwc-upcoming-event" onClick={()=>onSelect(e)}>
-        <span className="pwc-upcoming-line" style={{backgroundColor:categoryColor(categoryFor(e,categories))}}/><span className="pwc-upcoming-content"><strong>{e.title}</strong><small>{e.start.toLocaleDateString([],{month:'short',day:'numeric'})} · {formatTime(e.start)}</small></span>
+        <span className="pwc-upcoming-content"><strong>{e.title}</strong><small>{e.start.toLocaleDateString([],{month:'short',day:'numeric'})} · {formatTime(e.start)}</small></span>
       </button>):<p className="pwc-sidebar-empty">Nothing scheduled next.</p>}
     </section>
-    <section className="pwc-learning">
-      <div className="pwc-learning-title"><span className="pwc-learning-icon">✦</span><strong>Your routine</strong></div>
-      <small>{learnedDays||0} journal days</small>
-      <p>{membership==='basic'?'Choose a paid plan to use Today Plan.':'Tell Today Plan your goals to get suggestions from day one.'}</p>
-    </section>
+
   </aside>;
 }
 function Stats({stats}) {
@@ -245,7 +241,7 @@ function CategoryEditor({category,categories,events,onClose,onSave,onDelete,busy
 function TimeConflictDialog({change,onClose,onConfirm,saving}) {
   return <Modal label="Schedule conflict" onClose={onClose}><div className="pwc-modal-heading"><h2>Schedule conflict</h2><button type="button" className="pwc-icon-btn" aria-label="Close" onClick={onClose} disabled={saving}>×</button></div><p className="pwc-conflict-intro"><strong>{change.event.title}</strong><br/>{timeLabel(change.start)} – {timeLabel(change.end)}</p><p>This time overlaps with {change.conflicts.length} other calendar item{change.conflicts.length===1?'':'s'}:</p><ul className="pwc-conflict-list">{change.conflicts.map(e=><li key={e.id}><strong>{e.title}</strong><small>{timeLabel(e.start)} – {timeLabel(e.end)}</small></li>)}</ul><p className="pwc-conflict-help">Keep the original time or save this overlap. Other events will not be moved.</p><div className="pwc-modal-actions"><button type="button" className="pwc-secondary" disabled={saving} onClick={onClose}>Cancel</button><button type="button" className="pwc-danger" disabled={saving} onClick={onConfirm}>{saving?'Saving…':'Move anyway'}</button></div></Modal>;
 }
-export default function CalendarWorkspace({user,events,categories=[],date,view,setDate,setView,learnedDays,membership,chatOpen,toggleChat,onAdd,onDelete,onClear,onSaveCategory,onDeleteCategory,onAssignCategory,onReschedule,busy}) {
+export default function CalendarWorkspace({user,events,categories=[],date,view,setDate,setView,learnedDays,membership,chatOpen,toggleChat,onAdd,onDelete,onClear,onSaveCategory,onDeleteCategory,onAssignCategory,onReschedule,busy,onShowHabits}) {
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),60000);return()=>clearInterval(timer);},[]);
   const [hidden,setHidden]=useState({});
@@ -293,6 +289,7 @@ export default function CalendarWorkspace({user,events,categories=[],date,view,s
     <div className="pwc-calendar-center">
       <header className="pwc-main-heading"><div><h1>{user?.firstName?user.firstName+"'s calendar":'My calendar'}</h1><p>{rangeLabel(date,view)}</p></div><div className="pwc-heading-actions">
         <button type="button" className="pwc-secondary pwc-sidebar-toggle" aria-expanded={showSidebar} onClick={()=>setShowSidebar(v=>!v)}>Dates</button>
+        {onShowHabits&&<button type="button" className="pwc-secondary" onClick={onShowHabits}>Habits</button>}
         <button type="button" className={'pwc-secondary pwc-assistant-toggle'+(chatOpen?' open':'')} aria-pressed={chatOpen} onClick={toggleChat}><span>✦</span> AI assistant</button>
         <button type="button" className="pwc-primary" onClick={()=>newEvent(defaultStart())} disabled={busy}><span>+</span> New event</button>
       </div></header>
@@ -308,6 +305,6 @@ export default function CalendarWorkspace({user,events,categories=[],date,view,s
     {createDate&&<EventForm key={createDate.toISOString()} initial={createDate} onClose={closeForm} onSave={onAdd} busy={busy} categories={categories}/>}
     {categoryEditor&&<CategoryEditor key={categoryEditor.category?.id||'new'} category={categoryEditor.category} categories={categories} events={events} onClose={closeCategory} onSave={onSaveCategory} onDelete={onDeleteCategory} busy={busy}/>}
     {pendingTime&&<TimeConflictDialog change={pendingTime} onClose={closePending} onConfirm={()=>commitTime(pendingTime,pendingTime.conflicts.map(e=>e.id))} saving={timeSaving}/>}
-    {selected&&<EventDetails key={selected.id} event={selected} onClose={closeDetail} onDelete={onDelete} onAssign={onAssignCategory} onRequestChange={requestTimeChange} categories={categories} busy={gridBusy}/>}
+    {selected&&!pendingTime&&<EventDetails key={selected.id} event={selected} onClose={closeDetail} onDelete={onDelete} onAssign={onAssignCategory} onRequestChange={requestTimeChange} categories={categories} busy={gridBusy}/>}
   </section>;
 }

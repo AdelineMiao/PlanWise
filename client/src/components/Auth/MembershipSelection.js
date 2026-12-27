@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 function MembershipSelection({ membership }) {
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -58,11 +58,12 @@ function MembershipSelection({ membership }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="pw-secondary-page min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
+      <Link className="pw-subpage-brand" to="/">PlanWise</Link>
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
-          <p className="text-sm font-semibold text-indigo-600">Membership</p>
-          <h1 className="mt-2 text-4xl font-extrabold text-gray-900">Choose how PlanWise learns with you</h1>
+          
+          <h1 className="mt-2 text-4xl font-extrabold text-gray-900">Choose your plan</h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-gray-600">
             The journal and calendar form the foundation. Premium turns that history into personalized Today Plans.
           </p>
@@ -77,7 +78,7 @@ function MembershipSelection({ membership }) {
               }`}
             >
               {plan.recommended && (
-                <span className="absolute right-5 top-5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white">
+                <span className="absolute right-5 top-5 text-xs font-medium text-gray-500">
                   Recommended
                 </span>
               )}
@@ -95,6 +96,7 @@ function MembershipSelection({ membership }) {
                     ? 'border-indigo-600 bg-indigo-600 text-white'
                     : 'border-indigo-200 text-indigo-700 hover:bg-indigo-50'
                 }`}
+                aria-pressed={selectedPlan === plan.id}
                 onClick={() => setSelectedPlan(plan.id)}
               >
                 {selectedPlan === plan.id ? 'Selected' : 'Select'}

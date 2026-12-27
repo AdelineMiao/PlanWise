@@ -106,3 +106,47 @@ export async function rescheduleEventTime(event,start,end,ackIds=[]) {
   if(error)throw error;
   return data;
 }
+
+// Habits are loaded separately so a missing migration never blocks the calendar.
+function habitResult(row) {
+  return { id: row.habit_id, name: row.name, minutes: row.minutes, startedOn: row.started_on, archived: row.archived };
+}
+export async function loadHabits(userId) {
+  const [habits, checkins] = await Promise.all([
+    allRows('planwise_habits', userId, 'habit_id'),
+    // Include a unique secondary key so page boundaries are deterministic.
+    (async () => {
+      const result = [];
+      for (let start = 0;; start += 500) {
+        const { data, error } = await requireClient().from('planwise_habit_checkins').select('habit_id,day')
+          .eq('user_id', userId).order('habit_id').order('day').range(start, start + 499);
+        if (error) throw error;
+        result.push(...data);
+        if (data.length < 500) return result;
+      }
+    })(),
+  ]);
+  return { habits: habits.map(habitResult), checkins: checkins.map(row => ({ habitId: row.habit_id, day: row.day })) };
+}
+export async function createHabit(userId, { name, minutes, startedOn }) {
+  const clean = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!clean || clean.length > 60 || !Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new Error('Enter a habit and 5–120 minutes.');
+  const { data, error } = await requireClient().from('planwise_habits').insert({
+    user_id: userId, name: clean, minutes, started_on: startedOn,
+  }).select('*').single();
+  if (error) throw error;
+  return habitResult(data);
+}
+export async function archiveHabit(userId, id, archived) {
+  const { data, error } = await requireClient().from('planwise_habits').update({ archived })
+    .eq('user_id', userId).eq('habit_id', id).select('*').single();
+  if (error) throw error;
+  return habitResult(data);
+}
+export async function setHabitCheckin(userId, id, day, completed) {
+  const table = requireClient().from('planwise_habit_checkins');
+  const result = completed
+    ? await table.upsert({ user_id: userId, habit_id: id, day }, { onConflict: 'user_id,habit_id,day', ignoreDuplicates: true })
+    : await table.delete().eq('user_id', userId).eq('habit_id', id).eq('day', day);
+  if (result.error) throw result.error;
+}

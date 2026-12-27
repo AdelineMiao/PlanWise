@@ -1,66 +1,81 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LegalLinks } from './Legal/LegalPage';
 import VersionLink from './Changelog/VersionLink';
+import './HomePage.css';
 
-function HomePage() {
+const scenarios = [
+  {name:'Study for an exam', minutes:60, label:'Study', tone:'sage'},
+  {name:'Read a book', minutes:20, label:'Hobby', tone:'yellow'},
+  {name:'Go for a walk', minutes:30, label:'Hobby', tone:'rose'},
+  {name:'Finish a project', minutes:45, label:'Work', tone:'blue'},
+];
+const initialEvents = [
+  {id:'meeting', title:'Team meeting', start:540, end:600, label:'Work', tone:'blue'},
+  {id:'lunch', title:'Lunch with a friend', start:720, end:780, label:'Personal', tone:'rose'},
+  {id:'focus', title:'Focus time', start:900, end:960, label:'Work', tone:'sage'},
+];
+function clock(minute) {return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');}
+export function demoSlot(events, duration) {
+  for(let start=600;start+duration<=1260;start+=15) {
+    if(!events.some(e=>start<e.end&&start+duration>e.start))return start;
+  }
+  return null;
+}
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-indigo-600">AI Calendar Assistant</p>
-            <h1 className="mt-4 text-5xl font-extrabold tracking-tight text-gray-900 lg:text-6xl">
-              Plan<span className="text-indigo-600">Wise</span>
-            </h1>
-            <p className="mt-6 text-xl leading-8 text-gray-500">
-              Tell PlanWise what you need to do, journal how your days actually went, and let the assistant learn your schedule before suggesting a better Today Plan.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link className="btn btn-primary px-7 py-3" to="/create-account">Create Account</Link>
-              <Link className="btn btn-secondary px-7 py-3" to="/login">Login</Link>
-              <Link className="px-3 py-3 text-sm font-semibold text-indigo-600 hover:underline" to="/changelog">What’s new?</Link>
-            </div>
-          </div>
-
-          <div>
-            <img
-              className="w-full rounded-2xl shadow-xl"
-              src="/planwise-dashboard-svg.svg"
-              alt="PlanWise calendar dashboard"
-            />
-          </div>
-        </div>
+function PlannerDemo() {
+  const [events,setEvents]=useState(initialEvents),[selected,setSelected]=useState(scenarios[0]),[duration,setDuration]=useState(scenarios[0].minutes);
+  const [message,setMessage]=useState(''),[done,setDone]=useState([]),[mode,setMode]=useState('plan'),[reflection,setReflection]=useState(''),[savedReflection,setSavedReflection]=useState('');
+  const add=()=>{
+    if(events.some(e=>e.title===selected.name)){setMessage('That activity is already on your demo calendar.');return;}
+    const start=demoSlot(events,duration);
+    if(start===null){setMessage('There’s no open time for that activity. Choose a shorter duration.');return;}
+    const event={id:selected.name,title:selected.name,start,end:start+duration,label:selected.label,tone:selected.tone};
+    setEvents(old=>[...old,event].sort((a,b)=>a.start-b.start));setMessage(`${selected.name} fits at ${clock(start)}–${clock(start+duration)}.`);
+  };
+  const reset=()=>{setEvents(initialEvents);setDone([]);setMessage('');setSelected(scenarios[0]);setDuration(scenarios[0].minutes);setMode('plan');setReflection('');setSavedReflection('');};
+  const extra=events.filter(e=>!initialEvents.some(x=>x.id===e.id));
+  return <div className="pw-demo" aria-label="Interactive PlanWise preview">
+    <div className="pw-phone">
+      <section className="pw-phone-page pw-phone-left">
+        <div className="pw-phone-top"><span>PlanWise</span><button type="button" onClick={reset} className="pw-demo-reset">Reset demo</button></div>
+        <div className="pw-demo-date"><span>Monday</span><h2>My day.</h2><p>{events.length} events · {done.length} completed</p></div>
+        <div className="pw-demo-agenda">{events.map(e=><button type="button" key={e.id} onClick={()=>setDone(old=>old.includes(e.id)?old.filter(x=>x!==e.id):[...old,e.id])} aria-pressed={done.includes(e.id)} className={'pw-demo-event '+e.tone+(done.includes(e.id)?' complete':'')}>
+          <time>{clock(e.start)}</time><div><strong>{e.title}</strong><small>{e.label} · {e.end-e.start} min</small></div><span className="pw-demo-check" aria-hidden="true">{done.includes(e.id)?'✓':'○'}</span>
+        </button>)}</div>
+        <div className="pw-paper-note"><span>Make space for the good stuff.</span></div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <h2 className="text-3xl font-bold text-gray-900">One assistant, two learning loops</h2>
-          <p className="mt-3 text-gray-500">Time management now, personalized planning after PlanWise understands you.</p>
+      <section className="pw-phone-page pw-phone-right">
+        <div className="pw-phone-top"><span>Your planner</span><span className="pw-demo-indicator">Demo</span></div>
+        <div role="group" aria-label="Preview sections" className="pw-demo-tabs">
+          <button type="button" aria-pressed={mode==='plan'} onClick={()=>setMode('plan')}>Plan</button>
+          <button type="button" aria-pressed={mode==='habits'} onClick={()=>setMode('habits')}>Habits</button>
+          <button type="button" aria-pressed={mode==='journal'} onClick={()=>setMode('journal')}>Journal</button>
         </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <article className="rounded-2xl bg-white p-7 shadow-sm">
-            <div className="text-3xl">🗓️</div>
-            <h3 className="mt-4 text-xl font-semibold text-gray-900">AI Time Manager</h3>
-            <p className="mt-2 text-gray-600">
-              Add appointments and flexible tasks in natural language. PlanWise finds open time, respects deadlines, and surfaces conflicts instead of hiding them.
-            </p>
-          </article>
-
-          <article className="rounded-2xl bg-white p-7 shadow-sm">
-            <div className="text-3xl">📓</div>
-            <h3 className="mt-4 text-xl font-semibold text-gray-900">Journal → Today Plan</h3>
-            <p className="mt-2 text-gray-600">
-              Tell PlanWise your goals and start planning today. Chat to capture your daily reflections automatically, and refine suggestions as your routine evolves.
-            </p>
-          </article>
-        </div>
+        {mode==='plan' && <div className="pw-demo-content"><h3>What should we make time for?</h3><div className="pw-demo-options">{scenarios.map(s=><button type="button" key={s.name} aria-pressed={selected.name===s.name} onClick={()=>{setSelected(s);setDuration(s.minutes);setMessage('');}}>{s.name}</button>)}</div>
+          <label className="pw-demo-duration">Time needed<select value={duration} onChange={e=>{setDuration(Number(e.target.value));setMessage('');}}>{[15,20,30,45,60,90].map(n=><option key={n} value={n}>{n} min</option>)}</select></label>
+          <button type="button" className="pw-demo-primary" onClick={add}>Find time & add to calendar <span aria-hidden="true">→</span></button>
+          <div role="status" className="pw-demo-feedback">{message||'Choose an activity to see where it fits in your day.'}</div>
+        </div>}
+        {mode==='habits' && <div className="pw-demo-content"><h3>A little every day.</h3><p className="pw-demo-caption">Check in after you finish a hobby.</p>{extra.filter(e=>e.label==='Hobby').length?extra.filter(e=>e.label==='Hobby').map(e=><button key={e.id} type="button" className="pw-demo-habit" aria-pressed={done.includes(e.id)} onClick={()=>setDone(old=>old.includes(e.id)?old.filter(x=>x!==e.id):[...old,e.id])}><span>{e.title}</span><span>{done.includes(e.id)?'✓ Completed':'Mark done'}</span></button>):<button className="pw-demo-habit" type="button" onClick={()=>{setSelected(scenarios[1]);setDuration(20);setMode('plan');}}>Choose a reading habit <span>→</span></button>}
+        <div className="pw-demo-week">{['M','T','W','T','F','S','S'].map((d,i)=><div className={i===0&&extra.some(e=>e.label==='Hobby'&&done.includes(e.id))?'done':''} key={i}><small>{d}</small><span>{i===0&&extra.some(e=>e.label==='Hobby'&&done.includes(e.id))?'✓':'–'}</span></div>)}</div></div>}
+        {mode==='journal' && <form className="pw-demo-content" onSubmit={e=>{e.preventDefault();setSavedReflection(reflection.trim());}}><h3>How did today go?</h3><textarea aria-label="Demo journal entry" value={reflection} onChange={e=>setReflection(e.target.value)} placeholder="A small win, something to remember…" rows={4} maxLength={240}/><button className="pw-demo-primary" type="submit" disabled={!reflection.trim()}>Save demo reflection</button>{savedReflection&&<div className="pw-demo-feedback" role="status">Saved in this demo: {savedReflection}</div>}</form>}
+        <p className="pw-demo-privacy">Interactive preview · nothing is sent or saved to your account.</p>
       </section>
-      <footer className="pw-legal-footer"><div className="pw-home-footer-meta"><span>© {new Date().getFullYear()} PlanWise</span><VersionLink /></div><LegalLinks/></footer>
     </div>
-  );
+  </div>;
+}
+
+function HomePage({user}) {
+  return <div className="pw-home">
+    <header className="pw-home-nav"><Link to="/" className="pw-home-brand" aria-label="PlanWise home"><span className="pw-home-brand-mark">P</span>PlanWise</Link><nav aria-label="Homepage navigation"><Link to="/changelog" className="pw-home-nav-link">Changelog</Link>{user?<Link className="pw-home-login" to="/smart-event-entry">Open workspace <span aria-hidden="true">→</span></Link>:<Link className="pw-home-login" to="/login">Login <span aria-hidden="true">→</span></Link>}</nav></header>
+    <main className="pw-home-main">
+      <div className="pw-home-headline"><h1>Make time for <em>what matters.</em></h1><p>Plan your day, build habits and reflect on life — in one place.</p></div>
+      <PlannerDemo/>
+      <div className="pw-home-cta">{user?<Link className="pw-home-primary" to="/smart-event-entry">Back to my calendar <span aria-hidden="true">→</span></Link>:<Link className="pw-home-primary" to="/create-account">Create Account <span aria-hidden="true">→</span></Link>}<Link className="pw-home-news" to="/changelog">What’s new?</Link></div>
+    </main>
+    <footer className="pw-legal-footer"><div className="pw-home-footer-meta"><span>© {new Date().getFullYear()} PlanWise</span><VersionLink /></div><LegalLinks/></footer>
+  </div>;
 }
 
 export default HomePage;

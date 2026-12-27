@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './CalendarWorkspace.css';
 
 function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, onFeatureChange, isAdmin }) {
@@ -15,7 +15,7 @@ function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, o
   ];
   const name=[user?.firstName,user?.lastName].filter(Boolean).join(' ') || user?.email || 'Account';
   return <header className="pwc-header">
-    <div className="pwc-brand"><span className="pwc-brand-mark" aria-hidden="true">P</span><span>PlanWise</span></div>
+    <Link to="/" className="pwc-brand" aria-label="PlanWise home"><span className="pwc-brand-mark" aria-hidden="true">P</span><span>PlanWise</span></Link>
     <nav className="pwc-header-nav" aria-label="PlanWise sections">{features.map(feature=>{
       const locked=feature.premium&&membership==='basic';
       return <button type="button" key={feature.id} className={currentFeature===feature.id?'active':''}

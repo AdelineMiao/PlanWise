@@ -167,12 +167,12 @@ function DailyJournal({entries=[],events=[],onSave}) {
   };
   const dateText=new Date(selected+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   return <main className="dj-page"><div className="dj-shell">
-    <header className="dj-header"><div><div className="dj-kicker">Your wellbeing & routine</div><h1>Daily Journal</h1><p>{dateText}</p></div>
+    <header className="dj-header"><div><h1>Daily Journal</h1><p>{dateText}</p></div>
       <div className="dj-date-nav"><button type="button" aria-label="Previous day" onClick={()=>changeDay(shiftDay(selected,-1))}>‹</button><input aria-label="Journal date" type="date" value={selected} max={today} onChange={e=>changeDay(e.target.value)}/><button type="button" aria-label="Next day" disabled={selected===today} onClick={()=>changeDay(shiftDay(selected,1))}>›</button><button type="button" className="dj-today" onClick={()=>changeDay(today)}>Today</button></div>
     </header>
 
     <section className="dj-connection" aria-label="Oura connection">
-      <div className="dj-oura-mark" aria-hidden="true">◉</div>
+      
       <div className="dj-connection-copy"><h2>Oura data <span className={'dj-status '+(connection.connected?'connected':'')}>{connection.loading?'Checking…':connection.connected?'Connected':'Not connected'}</span></h2>
         <p>{connection.connected?(syncAt?'Last synced '+new Date(syncAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sync your daily scores, stress and workouts.'): 'Bring your sleep, readiness, activity, stress and workouts into PlanWise.'}</p></div>
       <div className="dj-connection-actions">{connection.connected?<><button disabled={!connection.configured||syncing||connectionBusy} onClick={()=>sync(true)} type="button" className="dj-light-btn">{syncing?'Syncing…':'↻ Sync now'}</button><button disabled={connectionBusy} onClick={disconnect} type="button" className="dj-link">Disconnect</button></>:<button disabled={connection.loading||connectionBusy} onClick={()=>setShowConsent(s=>!s)} type="button" className="dj-light-btn">{connectionBusy?'Connecting…':'Connect Oura'}</button>}</div>

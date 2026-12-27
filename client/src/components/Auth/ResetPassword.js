@@ -19,7 +19,7 @@ export default function ResetPassword() {
     } catch (err) { setError(err.message || 'The reset link may have expired.'); }
     finally { setBusy(false); }
   };
-  return <main className="mx-auto max-w-lg p-8">
+  return <main className="pw-secondary-page mx-auto max-w-lg p-8"><Link className="pw-subpage-brand" to="/">PlanWise</Link>
     <h1 className="text-2xl font-bold">Reset your PlanWise password</h1>
     <form onSubmit={submit} className="mt-6 space-y-4">
       <label className="block">New password<input className="input mt-2" type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>

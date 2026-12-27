@@ -1,10 +1,52 @@
 {
-  "auditedThrough": "06acb855fe7bc69549eea5f0f5b12736d7edbae6",
+  "auditedThrough": "bcaba5955f947ec0ec626a643816dece7daf62c6",
   "auditedBranch": "feature/oura-journal",
-  "totalCommits": 112,
-  "productCommits": 109,
+  "totalCommits": 113,
+  "productCommits": 110,
   "internalCommits": 3,
   "entries": [
+    {
+      "version": "v2.9",
+      "title": "A calmer workspace & daily habits",
+      "summary": "A fresh visual direction, an interactive planning preview, and real habit streaks that fit into your calendar.",
+      "categories": [
+        "Calendar",
+        "AI & planning",
+        "Journal & Oura",
+        "Platform"
+      ],
+      "milestones": [
+        "v2-9"
+      ],
+      "changes": [
+        [
+          "Added",
+          "Try a hands-on, interactive planner on the redesigned homepage before signing in."
+        ],
+        [
+          "Added",
+          "Choose daily hobbies or create custom habits, explicitly check in, and explore current and best streaks in a monthly calendar."
+        ],
+        [
+          "Added",
+          "Today Plan suggests available time for unfinished hobbies without automatically adding events or counting them as completed."
+        ],
+        [
+          "Improved",
+          "Click the PlanWise brand to return to the public homepage while keeping your session."
+        ],
+        [
+          "Improved",
+          "Calendar, Journal, Today Plan, account, billing, legal, changelog and administration screens share a restrained paper-and-green visual system."
+        ],
+        [
+          "Improved",
+          "Calendar conflict confirmation replaces the event-detail dialog instead of stacking dialogs."
+        ]
+      ],
+      "id": "v2-9",
+      "commitCount": 0
+    },
     {
       "version": "v2.8.2",
       "title": "Version at a glance",
@@ -26,7 +68,7 @@
         ]
       ],
       "id": "v2-8-2",
-      "commitCount": 0
+      "commitCount": 1
     },
     {
       "version": "v2.8.1",

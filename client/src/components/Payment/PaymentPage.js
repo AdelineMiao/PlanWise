@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../Services/openAIservice';
 
 function PaymentPage() {
@@ -33,7 +33,7 @@ function PaymentPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12">
+    <div className="pw-secondary-page min-h-screen bg-gray-50 px-4 py-12"><Link className="pw-subpage-brand" to="/">PlanWise</Link>
       <div className="mx-auto max-w-lg">
         <button
           className="mb-6 text-sm text-primary hover:underline"
@@ -43,7 +43,7 @@ function PaymentPage() {
         </button>
 
         <div className="rounded-2xl bg-white p-8 shadow-sm">
-          <p className="text-sm font-semibold text-indigo-600">Secure checkout</p>
+          
           <h1 className="mt-2 text-3xl font-bold text-gray-900">{details.description}</h1>
           <p className="mt-3 text-gray-500">
             Unlock Today Plan from day one with your goals, routine and past check-ins.
