@@ -22,19 +22,24 @@ test('changelog works as a public route with no auth or database configured', ()
   expect(screen.queryByText(/cloud setup is incomplete/)).toBeNull();
   expect(document.title).toBe('Changelog | PlanWise');
   expect(screen.getAllByRole('article')).toHaveLength(data.entries.length);
-  expect(screen.getByText('Internal · separate branch')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Project foundation' })).toBeTruthy();
-  expect(screen.getByText('Milestones reflect Git history in UTC+8, rather than confirmed production release dates. Internal testing work is marked separately.')).toBeTruthy();
+  expect(screen.getByText(/Separate internal QA tooling tests/)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'PlanWise foundation' })).toBeTruthy();
+  expect(screen.getByRole('navigation', { name: 'Jump to version' })).toBeTruthy();
   const articles = screen.getAllByRole('article');
-  expect(within(articles[0]).getByRole('heading', { name: 'Conversational journal and goal-based Today Plan' })).toBeTruthy();
+  expect(within(articles[0]).getByRole('heading', { name: 'Personalized planning & conversational journal' })).toBeTruthy();
+  expect(within(articles[0]).getByText('v2.8')).toBeTruthy();
+  expect(within(articles[articles.length - 1]).getByText('v1.0')).toBeTruthy();
+  expect(articles.map(article => article.querySelector('.change-version > span').textContent)).toEqual(data.entries.map(entry => entry.version));
+  expect(document.querySelector('.change-feed time')).toBeNull();
+  expect(screen.queryByText(/Dec 27, 2026|April 2025|UTC\+8/)).toBeNull();
 });
 
 test('filters categories, supports overlapping updates and searches across historical details', () => {
   window.history.replaceState({}, '', '/changelog');
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Journal & Oura' }));
-  expect(screen.getByRole('heading', { name: 'Conversational journal and goal-based Today Plan' })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Project foundation' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Personalized planning & conversational journal' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'PlanWise foundation' })).toBeNull();
   const search = screen.getByRole('searchbox', { name: 'Search updates' });
   fireEvent.change(search, { target: { value: 'Workout' } });
   expect(screen.getAllByRole('article')).toHaveLength(1);
@@ -42,6 +47,9 @@ test('filters categories, supports overlapping updates and searches across histo
   expect(screen.getByRole('heading', { name: 'No matching updates' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Show all updates' }));
   expect(screen.getAllByRole('article')).toHaveLength(data.entries.length);
+  fireEvent.change(search, { target: { value: 'v1.1' } });
+  expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.getByRole('heading', { name: 'First full application prototype' })).toBeTruthy();
 });
 
 test('homepage and signed-in header expose accessible changelog links', () => {

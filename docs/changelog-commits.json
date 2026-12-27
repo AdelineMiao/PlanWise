@@ -1,6 +1,6 @@
 {
   "auditBasis": "All nine visible branch histories; deduplicated by full commit SHA.",
-  "auditedThrough": "784739d932cf351e0946f7b11d02ba3c5ce1c3fb",
+  "auditedThrough": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7",
   "branches": [
     {
       "name": "feature/ai-calendar-assistant",
@@ -24,7 +24,7 @@
     },
     {
       "name": "feature/oura-journal",
-      "head": "784739d932cf351e0946f7b11d02ba3c5ce1c3fb"
+      "head": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7"
     },
     {
       "name": "feature/owner-admin-dashboard",
@@ -41,658 +41,884 @@
   ],
   "commits": [
     {
+      "sha": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7",
+      "date": "2026-12-26T19:35:06Z",
+      "subject": "Add complete GitHub changelog and public searchable update timeline",
+      "milestone": "public-changelog",
+      "version": "v2.8",
+      "scope": "product"
+    },
+    {
       "sha": "784739d932cf351e0946f7b11d02ba3c5ce1c3fb",
       "date": "2026-12-26T19:17:36Z",
       "subject": "Add conversational journal, goal-based Today Plan and optional Oura workout/stress context",
-      "milestone": "conversational-planning"
+      "milestone": "conversational-planning",
+      "version": "v2.8",
+      "scope": "product"
     },
     {
       "sha": "f0b6d260935e78df277ba81d64dfda24c393c7b5",
       "date": "2026-12-26T18:56:19Z",
       "subject": "Fix Oura OAuth permission verification and first journal sync",
-      "milestone": "oura-permission-fix"
+      "milestone": "oura-permission-fix",
+      "version": "v2.7",
+      "scope": "product"
     },
     {
       "sha": "3891d4f0a5ba84caa7032aae09fcf1c8b4f4b726",
       "date": "2026-12-26T18:38:35Z",
       "subject": "Add public privacy policy, terms and legal consent links",
-      "milestone": "legal-pages"
+      "milestone": "legal-pages",
+      "version": "v2.7",
+      "scope": "product"
     },
     {
       "sha": "e527009b06298283bb457597b3bf66a19148f2b6",
       "date": "2026-12-26T18:25:39Z",
       "subject": "Add privacy-first Oura OAuth and conversational Daily Journal",
-      "milestone": "oura-journal"
+      "milestone": "oura-journal",
+      "version": "v2.7",
+      "scope": "product"
     },
     {
       "sha": "927885f7273a3a13a3fbdd4520805c166b6c6cca",
       "date": "2026-12-26T18:06:26Z",
       "subject": "Add calendar drag, resize, and cloud conflict-aware time editing",
-      "milestone": "calendar-drag-resize"
+      "milestone": "calendar-drag-resize",
+      "version": "v2.6",
+      "scope": "product"
     },
     {
       "sha": "734dcfc08849a5f88956e49d3b497bd51dc11978",
       "date": "2026-12-26T17:49:39Z",
       "subject": "Custom AI categories: CUSTOM_CATEGORIES.md",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "b70e4656cd5529ff9b5a744c2bf6b0b25beeed12",
       "date": "2026-12-26T17:49:38Z",
       "subject": "Custom AI categories: client/src/components/Features/CalendarWorkspace.test.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "a57e1934a85058833de988eb1719f6048a4f9b91",
       "date": "2026-12-26T17:49:37Z",
       "subject": "Custom AI categories: server/test/categories.test.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "b201c0b192c84f12415bf835fd882bb1e6c6c61d",
       "date": "2026-12-26T17:49:36Z",
       "subject": "Custom AI categories: client/src/components/Features/CalendarWorkspace.css",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "21006ccca0b5404482b58b53df8e1a7513994799",
       "date": "2026-12-26T17:49:35Z",
       "subject": "Custom AI categories: client/src/components/Features/CalendarWorkspace.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "067b0bd563ca7534e6ce7bbb0fadbd65fc64e96f",
       "date": "2026-12-26T17:49:34Z",
       "subject": "Custom AI categories: client/src/components/Features/SmartEventEntry.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "80fd13059cb2d0ee37b6257f7fde8e5329971827",
       "date": "2026-12-26T17:49:32Z",
       "subject": "Custom AI categories: client/src/Services/supabase.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "5f0e173d57922c646c4d1eb4bcca44ee6317760e",
       "date": "2026-12-26T17:49:31Z",
       "subject": "Custom AI categories: server/server.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "ab1e41a0a95813f94ab2d13d0c52c62b7992c12d",
       "date": "2026-12-26T17:49:30Z",
       "subject": "Custom AI categories: server/categories.js",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "1286bf984af1c5e81a76f6063abe5ea9b14bff3d",
       "date": "2026-12-26T17:49:28Z",
       "subject": "Custom AI categories: supabase/003_custom_categories.sql",
-      "milestone": "custom-categories"
+      "milestone": "custom-categories",
+      "version": "v2.5",
+      "scope": "product"
     },
     {
       "sha": "5298f225372df8b0262cb8f585ba1c6068af1221",
       "date": "2026-12-26T17:33:37Z",
       "subject": "Calendar workspace redesign: CALENDAR_REDESIGN.md",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "fca237371a5427f098f6bac1d7b35ec24dd2ced2",
       "date": "2026-12-26T17:33:36Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/CalendarWorkspace.test.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "ef61dcbe0de71f232ce3d41c0a2473d07897e349",
       "date": "2026-12-26T17:33:34Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/calendarMath.test.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "68c688d956d13c16881cc1f95260d0947c47f443",
       "date": "2026-12-26T17:33:33Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/SmartEventEntryHeader.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "4ce43257c7c76df69af84ca91d7565d36b676d9d",
       "date": "2026-12-26T17:33:32Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/SmartEventEntry.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "7fbb06c416a7b7e4885aa8e3eeffd075e3e9d5d6",
       "date": "2026-12-26T17:33:31Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/CalendarWorkspace.css",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "6fd5848be73944888727aef8869884052c6fdc33",
       "date": "2026-12-26T17:33:30Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/CalendarWorkspace.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "c809c4c90d0a0bd0dbdd3a7851f47035c229ce38",
       "date": "2026-12-26T17:33:29Z",
       "subject": "Calendar workspace redesign: client/src/components/Features/calendarMath.js",
-      "milestone": "calendar-workspace"
+      "milestone": "calendar-workspace",
+      "version": "v2.4",
+      "scope": "product"
     },
     {
       "sha": "2e2fa046a608f15f736d8cfef914cc1ef1f838bb",
       "date": "2026-12-26T17:13:48Z",
       "subject": "Add QA test account generator: TEST_ACCOUNTS.md",
-      "milestone": "qa-tooling"
+      "milestone": "qa-tooling",
+      "version": "v2.3",
+      "scope": "internal"
     },
     {
       "sha": "1c0f8c38ca4a9f5143c167e0cad5e668346dcd91",
       "date": "2026-12-26T17:13:46Z",
       "subject": "Add QA test account generator: server/test/seed-test-accounts.test.js",
-      "milestone": "qa-tooling"
+      "milestone": "qa-tooling",
+      "version": "v2.3",
+      "scope": "internal"
     },
     {
       "sha": "1d6457a3297b44c48435b6abb8396488d0264dcd",
       "date": "2026-12-26T17:13:45Z",
       "subject": "Add QA test account generator: server/scripts/seed-test-accounts.js",
-      "milestone": "qa-tooling"
+      "milestone": "qa-tooling",
+      "version": "v2.3",
+      "scope": "internal"
     },
     {
       "sha": "34ea3ac6aec7b900e399d3e662afad974666bac7",
       "date": "2026-12-26T16:03:02Z",
       "subject": "Admin dashboard: DEPLOY_ADMIN.md",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "be034cff9e8c75283afa0a62a64089adf9aee452",
       "date": "2026-12-26T16:03:01Z",
       "subject": "Admin dashboard: server/test/admin.test.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "a695fcc7bc2bcc516d75fb229a97f6ede242bbe8",
       "date": "2026-12-26T16:03:00Z",
       "subject": "Admin dashboard: client/src/components/Features/SmartEventEntryHeader.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "34a89c5c2c86f3c48f6af0a92acf750dffb11ac4",
       "date": "2026-12-26T16:02:59Z",
       "subject": "Admin dashboard: client/src/components/Features/SmartEventEntry.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "a731b7a27a8b6fcde215255569170e492410e26d",
       "date": "2026-12-26T16:02:58Z",
       "subject": "Admin dashboard: client/src/Services/openAIservice.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "26e25e98bc318695a3ed6f8d2b8946d7184aaa6e",
       "date": "2026-12-26T16:02:57Z",
       "subject": "Admin dashboard: client/src/App.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "51e958636c22d2728901019d5edc09e719f97d9f",
       "date": "2026-12-26T16:02:56Z",
       "subject": "Admin dashboard: client/src/components/Admin/AdminDashboard.css",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "15e4e997f04023a54784b0d2b1f2ff9ac6b3877c",
       "date": "2026-12-26T16:02:54Z",
       "subject": "Admin dashboard: client/src/components/Admin/AdminDashboard.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "34aeb34b1babff0dae926253f23d326c2e2b2f02",
       "date": "2026-12-26T16:02:53Z",
       "subject": "Admin dashboard: supabase/002_owner_admin_dashboard.sql",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "d1c8d3a4cab04882f3292725cf5117fb771084ce",
       "date": "2026-12-26T16:02:52Z",
       "subject": "Admin dashboard: server/.env.example",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "7d53982ad2ea6911a7b6e2d4aadbad97034b5ed9",
       "date": "2026-12-26T16:02:51Z",
       "subject": "Admin dashboard: server/server.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "a98f7b9db6c06cd85f48a696f70de4e2b3408d99",
       "date": "2026-12-26T16:02:49Z",
       "subject": "Admin dashboard: server/admin.js",
-      "milestone": "owner-admin"
+      "milestone": "owner-admin",
+      "version": "v2.3",
+      "scope": "product"
     },
     {
       "sha": "706fe86b6bc6b024d207fe614c9e51969bef4b3b",
       "date": "2026-12-26T15:36:50Z",
       "subject": "Fix anonymous homepage crash when no entitlement is loaded",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "609b251b38c457104375e0dda0c8301ab4014b06",
       "date": "2026-12-26T14:34:13Z",
       "subject": "Cloud accounts: server/package-lock.json",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "9f2fb83b52cb76139f6ef086c29b9864a4606b82",
       "date": "2026-12-26T14:34:11Z",
       "subject": "Cloud accounts: client/package-lock.json",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "fccd52dc0621372137a50e7da240de20f9816c48",
       "date": "2026-12-26T14:34:10Z",
       "subject": "Cloud accounts: README.md",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "bc43cbcb75cf0b68c7e28e2e5e31b06b125a1d21",
       "date": "2026-12-26T14:34:09Z",
       "subject": "Cloud accounts: DEPLOY_CLOUD.md",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "872e84c2871b97bff1229baff6966d037d860584",
       "date": "2026-12-26T14:34:08Z",
       "subject": "Cloud accounts: client/src/components/Features/TodayPlan.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "2c6a0ccee935f9632020ca10d57a523f8baaf19c",
       "date": "2026-12-26T14:34:07Z",
       "subject": "Cloud accounts: client/src/components/Features/DailyJournal.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "e62a138e74e339c86c27eeff900be5d4d7443503",
       "date": "2026-12-26T14:34:05Z",
       "subject": "Cloud accounts: client/src/components/Features/SmartEventEntryHeader.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "840ad357a0300cdb3808aee5e8c1a9c310747a95",
       "date": "2026-12-26T14:34:04Z",
       "subject": "Cloud accounts: client/src/components/Features/SmartEventEntry.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "469757d0c6019ac5e48dfaeac61ba3584717fa7b",
       "date": "2026-12-26T14:34:03Z",
       "subject": "Cloud accounts: client/src/components/HomePage.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "cb79c7f59904500c32fc87fd216939c21fc0c144",
       "date": "2026-12-26T14:34:02Z",
       "subject": "Cloud accounts: client/src/components/Payment/PaymentSuccess.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "8b9f295c15f7c3fdc0553c7ae7c46b7a50050261",
       "date": "2026-12-26T14:34:01Z",
       "subject": "Cloud accounts: client/src/components/Payment/PaymentPage.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "2071e56e2d2633d658712db31130e47292e63caf",
       "date": "2026-12-26T14:33:59Z",
       "subject": "Cloud accounts: client/src/components/Auth/MembershipSelection.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "6260f140c33decf452f7202ecfe84155880072a8",
       "date": "2026-12-26T14:33:58Z",
       "subject": "Cloud accounts: client/src/components/Auth/ResetPassword.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "c5aa0d32b3ee17114e3992392d958ab1a02da5da",
       "date": "2026-12-26T14:33:57Z",
       "subject": "Cloud accounts: client/src/components/Auth/CreateAccount.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "02252307bea2e7d8fe3902690d910a24bba68e3f",
       "date": "2026-12-26T14:33:56Z",
       "subject": "Cloud accounts: client/src/components/Auth/Login.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "12bb7f9ec657af9ef3e219e838957ea504b0997a",
       "date": "2026-12-26T14:33:55Z",
       "subject": "Cloud accounts: client/src/Services/openAIservice.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "386bbe690a1ad11b81a834d381573870e343f2ea",
       "date": "2026-12-26T14:33:54Z",
       "subject": "Cloud accounts: client/src/Services/supabase.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "a2ecabb78e9beca0b71b5f6516779b4ce152d2c8",
       "date": "2026-12-26T14:33:53Z",
       "subject": "Cloud accounts: client/src/App.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "46569adf462da686e487aa93a953241bb3a131bf",
       "date": "2026-12-26T14:33:52Z",
       "subject": "Cloud accounts: client/package.json",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "eb3907b84dd0aa30e637971cfb30b24e0614e59a",
       "date": "2026-12-26T14:33:51Z",
       "subject": "Cloud accounts: client/.env.example",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "a51e107cddde3741401a0132721497eca1673182",
       "date": "2026-12-26T14:33:50Z",
       "subject": "Cloud accounts: server/.env.example",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "6fbdc01ab9ff5dcadf79597cdeea9fb6ad5550d2",
       "date": "2026-12-26T14:33:49Z",
       "subject": "Cloud accounts: server/package.json",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "91863787c520ab6ca379f189a1401c7461b58bc2",
       "date": "2026-12-26T14:33:48Z",
       "subject": "Cloud accounts: server/server.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "1f8116cea7c115b41165b098f77d8def19f669a1",
       "date": "2026-12-26T14:33:46Z",
       "subject": "Cloud accounts: server/test/billing.test.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "f39032fcf04d4f40398b4bb169dacd9f40b5e3f0",
       "date": "2026-12-26T14:33:45Z",
       "subject": "Cloud accounts: server/billing.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "2b59182fa133e28e1b4db17b9d33d1db98418a04",
       "date": "2026-12-26T14:33:45Z",
       "subject": "Cloud accounts: server/cloud.js",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "764bc7c5cf9393943506b9b3c2f9c67b16ee14c2",
       "date": "2026-12-26T14:33:43Z",
       "subject": "Cloud accounts: supabase/001_cloud_accounts.sql",
-      "milestone": "cloud-accounts"
+      "milestone": "cloud-accounts",
+      "version": "v2.2",
+      "scope": "product"
     },
     {
       "sha": "34028f44eca6d6e9e90e031d6335d09e9bd8aff1",
       "date": "2026-09-27T17:44:29Z",
       "subject": "Sort assistant schedule summaries chronologically",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "36a266becacc41be36e25b35fb3708d2a431c0a4",
       "date": "2026-09-27T17:44:08Z",
       "subject": "Schedule deadline tasks backward from their cutoff",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "e9005f63e69ab63e05316c01e7d23f5343dba31d",
       "date": "2026-09-27T17:36:32Z",
       "subject": "Fix AI diagnostic for DeepSeek provider",
-      "milestone": "deepseek-support"
+      "milestone": "deepseek-support",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "01075a307a461b299299efa06fc2c6921b32ce85",
       "date": "2026-09-27T17:26:02Z",
       "subject": "Document DeepSeek AI configuration",
-      "milestone": "deepseek-support"
+      "milestone": "deepseek-support",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "dea12d86cf820f2a731235179859ac6a67281415",
       "date": "2026-09-27T17:25:56Z",
       "subject": "Support DeepSeek and configurable AI provider",
-      "milestone": "deepseek-support"
+      "milestone": "deepseek-support",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "07eab3dee0cb9047fee01c2ba0f42af0fba8d006",
       "date": "2026-09-27T16:44:16Z",
       "subject": "Improve English fallback titles and add AI diagnostics",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "21f77f795a07e2ee76fb37e9ff5901ee4b4d2ed3",
       "date": "2026-09-27T16:36:18Z",
       "subject": "Fix Chinese duration precedence",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "1839e5c33186f0a06400ea484f1054f4bc5592a0",
       "date": "2026-09-27T16:35:48Z",
       "subject": "Style resizable Apple-like calendar and ChatGPT-like assistant",
-      "milestone": "assistant-calendar-layout"
+      "milestone": "assistant-calendar-layout",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "756061a918ca28bdff5040cf7ed7a1f51a491200",
       "date": "2026-09-27T16:35:01Z",
       "subject": "Redesign calendar and assistant as resizable split view",
-      "milestone": "assistant-calendar-layout"
+      "milestone": "assistant-calendar-layout",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "0a0e4d84178071e7f08e38dc6ac144a03e1b96ce",
       "date": "2026-09-27T16:34:12Z",
       "subject": "Tighten fallback title extraction for interview and resume tasks",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "61558c7cf8047fbdcb10f0fc60b6e6975dea3161",
       "date": "2026-09-27T16:33:32Z",
       "subject": "Fix multi-event Chinese parsing and concise calendar titles",
-      "milestone": "language-scheduling"
+      "milestone": "language-scheduling",
+      "version": "v2.1",
+      "scope": "product"
     },
     {
       "sha": "89c855cd6f43305e02da2779f27848493760a747",
       "date": "2026-09-27T16:19:42Z",
       "subject": "Remove legacy feature links from navbar",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "5ef692768845b1e3f8ad06fba42a6ddffd5f2c53",
       "date": "2026-09-27T15:39:04Z",
       "subject": "Remove legacy feature HabitRecommendations.js",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "f0be85d54869250335d16dc6467be1b7500068f3",
       "date": "2026-09-27T15:39:02Z",
       "subject": "Remove legacy feature GroupAvailability.js",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "bd68e0aa3de71718de088b5f6669ecb89c5e29c2",
       "date": "2026-09-27T15:39:00Z",
       "subject": "Remove legacy feature AutoTaskScheduler.js",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "70eec7815485ed84f6f466ba022c67bd38668c0a",
       "date": "2026-09-27T15:38:44Z",
       "subject": "Use local calendar date for Today Plan",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "8fa651797ce8729a2af2c5c75fc740adb3201bbe",
       "date": "2026-09-27T15:38:41Z",
       "subject": "Use local calendar date for journal entries",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "cc30c456d0d711d94b17dbf1e5fba5a9de0804fa",
       "date": "2026-09-27T15:37:59Z",
       "subject": "Remove committed server environment file",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "23a5c7f67c51053a84e6a1d807abe754adf53d89",
       "date": "2026-09-27T15:37:57Z",
       "subject": "Remove committed client environment file",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "584a2f93ea10f98242dbb0adaf7913f2504a441d",
       "date": "2026-09-27T15:37:46Z",
       "subject": "Document AI calendar assistant architecture and setup",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "fa67cf40190969c45fd5f53031da4904029995bf",
       "date": "2026-09-27T15:37:44Z",
       "subject": "Add server environment example",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "61f1a2455e81658cb4a9a6ad844c56a8d90b89e8",
       "date": "2026-09-27T15:37:42Z",
       "subject": "Add client environment example",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "a473d8ea820ed4b7aeb60d7b55fe483672e8986a",
       "date": "2026-09-27T15:37:40Z",
       "subject": "Ignore secrets build artifacts and OS files",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "941f31bde253bfb90764f346e6f8a82cb93adb00",
       "date": "2026-09-27T15:37:38Z",
       "subject": "Declare Tailwind dependency for reproducible client setup",
-      "milestone": "foundation-maintenance"
+      "milestone": "foundation-maintenance",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "2240c5e963d0039a5c10e9b963a93c86669d4efa",
       "date": "2026-09-27T15:36:31Z",
       "subject": "Add checkout success route and clean app routing",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "9b8c579cbadb4755de6bffb3deff8e06c8ca6ec2",
       "date": "2026-09-27T15:36:29Z",
       "subject": "Refocus landing page on AI calendar and journal",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "17184f3df49f1dd993346e4bed6387db191fc9e1",
       "date": "2026-09-27T15:36:26Z",
       "subject": "Align membership plans with journal and Today Plan",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "eb2c71073186f920b8e3986cbe3bec31b211e27e",
       "date": "2026-09-27T15:36:24Z",
       "subject": "Connect payment UI to Stripe Checkout",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "b5aa91e7e607f480f4d3a48adedadcabdd063f4e",
       "date": "2026-09-27T15:36:22Z",
       "subject": "Add Stripe checkout verification page",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "6a91769f60de2fbdaf7c9529a9479f528da9de8c",
       "date": "2026-09-27T15:35:23Z",
       "subject": "Rebuild app shell as AI calendar assistant",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "3c8fd901f81ff127f2479fda47f5351e85b42149",
       "date": "2026-09-27T15:35:21Z",
       "subject": "Simplify navigation to calendar journal and today plan",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "54cc6a0b25940058c0036fa82268a6f41fd7f4cc",
       "date": "2026-09-27T15:34:23Z",
       "subject": "Add personalized Today Plan experience",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "66434cea512594ab1c7ef80e823cde5e42c73341",
       "date": "2026-09-27T15:33:55Z",
       "subject": "Add seven-day learning journal",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "abe7ba445648a0450c19c02dca0102f3f446ae7a",
       "date": "2026-09-27T15:33:29Z",
       "subject": "Move AI requests behind PlanWise backend API",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "472b0df6ec7cc162e4fd01aa49ee912b81970cec",
       "date": "2026-09-27T15:33:00Z",
       "subject": "Refactor backend into AI planner and daily suggestion service",
-      "milestone": "ai-calendar-core"
+      "milestone": "ai-calendar-core",
+      "version": "v2.0",
+      "scope": "product"
     },
     {
       "sha": "d1e2ed8e115beaf8e8d967ef520cf8fbb176e453",
       "date": "2025-12-08T02:53:06Z",
       "subject": "Upload all files",
-      "milestone": "early-prototype"
+      "milestone": "early-prototype",
+      "version": "v1.1",
+      "scope": "product"
     },
     {
       "sha": "088ad84bebbd3ae072d813fa3d0d1634bfdee549",
       "date": "2025-12-08T02:34:09Z",
       "subject": "Add project files without secrets and node_modules",
-      "milestone": "early-prototype"
+      "milestone": "early-prototype",
+      "version": "v1.1",
+      "scope": "product"
     },
     {
       "sha": "cc5b9ebf594ded48e2b4c92bdc5af07e5c54a7a7",
       "date": "2025-04-29T01:39:53Z",
       "subject": "Add files via upload",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     },
     {
       "sha": "ef75a6863093b0662d89b5e62e29ee90ea4781cb",
       "date": "2025-04-29T01:38:28Z",
       "subject": "Update README.md",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     },
     {
       "sha": "2ff3dc6c00b5b0a404087497de5e2b2461356d7a",
       "date": "2025-04-29T01:38:01Z",
       "subject": "Create server.js",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     },
     {
       "sha": "e6b2e99c8a73c3320f38cea8a5132a542fe9b5a7",
       "date": "2025-04-29T01:30:43Z",
       "subject": "Add files via upload",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     },
     {
       "sha": "fd68f5901dbc1e13b2a89c2c868904914d5fcee1",
       "date": "2025-04-29T01:19:56Z",
       "subject": "README.md",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     },
     {
       "sha": "fa019d5119c1530a3f5200b58992bc044f35e0a1",
       "date": "2025-04-29T01:19:21Z",
       "subject": "Initial commit",
-      "milestone": "project-foundation"
+      "milestone": "project-foundation",
+      "version": "v1.0",
+      "scope": "product"
     }
   ]
 }
