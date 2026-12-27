@@ -2,7 +2,14 @@
 
 Product updates grouped by version, with the newest version first.
 
-Version labels are retrospective descriptions of product milestones, not original GitHub release tags or package version changes.
+Version labels describe product milestones and ongoing releases, independently of GitHub tags and npm package versions.
+
+## v2.8.1 — Consistent version updates
+
+Every PlanWise update now has a version number and accompanying release notes.
+
+- **Improved:** New releases follow a consistent versioning workflow with an automatically generated Changelog.
+- **Improved:** Release history is checked against previous versions and recorded Git commits.
 
 ## v2.8 — Personalized planning & conversational journal
 
@@ -98,13 +105,13 @@ The project begins.
 
 ## Technical history
 
-The complete internal [commit audit](docs/changelog-commits.json) preserves 110 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
+The internal [commit audit](docs/changelog-commits.json) preserves 111 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
 
-The website reads [changelogData.json](client/src/components/Changelog/changelogData.json). For future updates, update the version notes and audit manifest together, then run:
+The website reads [changelogData.json](client/src/components/Changelog/changelogData.json). For future updates, use the release workflow in [AGENTS.md](AGENTS.md), then run:
 
 ```bash
-node scripts/generate-changelog.js
+node scripts/release-changelog.js release-notes.json
 node scripts/generate-changelog.js --check
 ```
 
-The audit is a snapshot taken before the current version-format documentation change. The log is static and does not fetch GitHub at runtime.
+The newest release may await its actual commit SHA until the next update. The log is static and does not fetch GitHub at runtime.

@@ -26,8 +26,8 @@ test('changelog works as a public route with no auth or database configured', ()
   expect(screen.getByRole('heading', { name: 'PlanWise foundation' })).toBeTruthy();
   expect(screen.getByRole('navigation', { name: 'Jump to version' })).toBeTruthy();
   const articles = screen.getAllByRole('article');
-  expect(within(articles[0]).getByRole('heading', { name: 'Personalized planning & conversational journal' })).toBeTruthy();
-  expect(within(articles[0]).getByText('v2.8')).toBeTruthy();
+  expect(within(articles[0]).getByRole('heading', { name: data.entries[0].title })).toBeTruthy();
+  expect(within(articles[0]).getByText(data.entries[0].version)).toBeTruthy();
   expect(within(articles[articles.length - 1]).getByText('v1.0')).toBeTruthy();
   expect(articles.map(article => article.querySelector('.change-version > span').textContent)).toEqual(data.entries.map(entry => entry.version));
   expect(document.querySelector('.change-feed time')).toBeNull();

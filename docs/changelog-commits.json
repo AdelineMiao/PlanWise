@@ -1,6 +1,6 @@
 {
   "auditBasis": "All nine visible branch histories; deduplicated by full commit SHA.",
-  "auditedThrough": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7",
+  "auditedThrough": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90",
   "branches": [
     {
       "name": "feature/ai-calendar-assistant",
@@ -24,7 +24,7 @@
     },
     {
       "name": "feature/oura-journal",
-      "head": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7"
+      "head": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90"
     },
     {
       "name": "feature/owner-admin-dashboard",
@@ -40,6 +40,14 @@
     }
   ],
   "commits": [
+    {
+      "sha": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90",
+      "date": "2026-12-27T12:24:27.000Z",
+      "subject": "Organize changelog by product versions instead of commit dates",
+      "milestone": "public-changelog",
+      "version": "v2.8",
+      "scope": "product"
+    },
     {
       "sha": "1a468ab72b227e339c0d7afcaddc0d2e2f3d3bc7",
       "date": "2026-12-26T19:35:06Z",

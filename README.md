@@ -9,6 +9,43 @@ The product has two learning loops:
 1. **Time Manager** — users can describe appointments, tasks, deadlines, and travel time in natural language. PlanWise extracts the request, detects fixed-time conflicts, and schedules flexible work into open calendar slots.
 2. **Daily Journal → Today Plan** — users journal what they completed, what slipped, their energy, and tomorrow's focus. After a short goal conversation, Premium and Lifetime users can generate optional suggestions based on their priorities, recent independent journal history and calendar.
 
+## Release workflow
+
+Every completed update must bump the public version and update the Changelog
+in the same commit (see [AGENTS.md](AGENTS.md)). Prepare a temporary JSON notes
+file outside the repository:
+
+```json
+{
+  "type": "patch",
+  "title": "A clearer calendar",
+  "summary": "Make everyday scheduling easier.",
+  "categories": ["Calendar"],
+  "changes": [["Fixed", "Corrected calendar event positioning."]]
+}
+```
+
+Choose `patch` for fixes and maintenance, `minor` for features, or `major`
+for major redesigns/breaking changes. The script calculates the next version
+and updates the website data, Markdown and technical commit audit:
+
+```bash
+node scripts/release-changelog.js /path/to/release-notes.json
+node scripts/generate-changelog.js --check
+node --test scripts/release-changelog.test.js
+```
+
+The script reads local Git history from the previous audit head through HEAD.
+When editing via the GitHub connector instead of a local clone, retrieve the
+actual commits on the audited branch since the recorded audit head and provide
+a JSON file containing `base` (previous audited SHA), `head` (verified current
+branch SHA) and `commits` (newest-first array of objects with full `sha`,
+ISO `date` and `subject`). Then use
+`node scripts/release-changelog.js /path/to/notes.json --audit /path/to/audit.json`.
+Never supply fabricated SHAs. Commit the completed update before starting the
+next release. The latest release's own SHA is recorded during the following
+release rather than creating a self-referential commit.
+
 ## Core product
 
 ### Calendar

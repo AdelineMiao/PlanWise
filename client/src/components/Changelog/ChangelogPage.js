@@ -67,7 +67,7 @@ export default function ChangelogPage() {
             <nav aria-label="Jump to version">
               {filtered.map(entry => <a key={entry.id} href={'#' + entry.id}>{entry.version}</a>)}
             </nav>
-            <p>Version labels group historical development milestones and are not original GitHub release tags.</p>
+            <p>Versions track product milestones and ongoing releases.</p>
           </div>
         </aside>
         <section className="change-feed" aria-label="Changelog versions">
