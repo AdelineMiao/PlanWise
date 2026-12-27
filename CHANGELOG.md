@@ -4,6 +4,13 @@ Product updates grouped by version, with the newest version first.
 
 Version labels describe product milestones and ongoing releases, independently of GitHub tags and npm package versions.
 
+## v2.8.2 — Version at a glance
+
+Find the current PlanWise version and release history right from the workspace.
+
+- **Added:** A clickable version number in the bottom-left of the calendar, Daily Journal and Today Plan workspace opens the Changelog without interrupting your work.
+- **Improved:** The homepage and app read the current version directly from the release history, so the version number stays synchronized automatically.
+
 ## v2.8.1 — Consistent version updates
 
 Every PlanWise update now has a version number and accompanying release notes.
@@ -105,7 +112,7 @@ The project begins.
 
 ## Technical history
 
-The internal [commit audit](docs/changelog-commits.json) preserves 111 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
+The internal [commit audit](docs/changelog-commits.json) preserves 112 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
 
 The website reads [changelogData.json](client/src/components/Changelog/changelogData.json). For future updates, use the release workflow in [AGENTS.md](AGENTS.md), then run:
 

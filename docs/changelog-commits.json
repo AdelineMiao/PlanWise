@@ -1,6 +1,6 @@
 {
   "auditBasis": "All nine visible branch histories; deduplicated by full commit SHA.",
-  "auditedThrough": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90",
+  "auditedThrough": "06acb855fe7bc69549eea5f0f5b12736d7edbae6",
   "branches": [
     {
       "name": "feature/ai-calendar-assistant",
@@ -24,7 +24,7 @@
     },
     {
       "name": "feature/oura-journal",
-      "head": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90"
+      "head": "06acb855fe7bc69549eea5f0f5b12736d7edbae6"
     },
     {
       "name": "feature/owner-admin-dashboard",
@@ -40,6 +40,14 @@
     }
   ],
   "commits": [
+    {
+      "sha": "06acb855fe7bc69549eea5f0f5b12736d7edbae6",
+      "date": "2026-12-27T12:28:41.000Z",
+      "subject": "v2.8.1: Require versioned changelog updates for every PlanWise release",
+      "milestone": "v2-8-1",
+      "version": "v2.8.1",
+      "scope": "product"
+    },
     {
       "sha": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90",
       "date": "2026-12-27T12:24:27.000Z",

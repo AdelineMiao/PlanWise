@@ -1,10 +1,33 @@
 {
-  "auditedThrough": "5fc55186f2fbe1518bce8cfa847fdcc9d7a7ec90",
+  "auditedThrough": "06acb855fe7bc69549eea5f0f5b12736d7edbae6",
   "auditedBranch": "feature/oura-journal",
-  "totalCommits": 111,
-  "productCommits": 108,
+  "totalCommits": 112,
+  "productCommits": 109,
   "internalCommits": 3,
   "entries": [
+    {
+      "version": "v2.8.2",
+      "title": "Version at a glance",
+      "summary": "Find the current PlanWise version and release history right from the workspace.",
+      "categories": [
+        "Platform"
+      ],
+      "milestones": [
+        "v2-8-2"
+      ],
+      "changes": [
+        [
+          "Added",
+          "A clickable version number in the bottom-left of the calendar, Daily Journal and Today Plan workspace opens the Changelog without interrupting your work."
+        ],
+        [
+          "Improved",
+          "The homepage and app read the current version directly from the release history, so the version number stays synchronized automatically."
+        ]
+      ],
+      "id": "v2-8-2",
+      "commitCount": 0
+    },
     {
       "version": "v2.8.1",
       "title": "Consistent version updates",
@@ -26,7 +49,7 @@
         ]
       ],
       "id": "v2-8-1",
-      "commitCount": 0
+      "commitCount": 1
     },
     {
       "version": "v2.8",

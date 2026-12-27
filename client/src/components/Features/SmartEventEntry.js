@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CalendarWorkspace from './CalendarWorkspace';
 import './CalendarWorkspace.css';
 import SmartEventEntryHeader from './SmartEventEntryHeader';
+import VersionLink from '../Changelog/VersionLink';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
@@ -327,6 +328,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
           membership={membership}
         />
       )}
+      <footer className="pwc-version-footer" aria-label="PlanWise version"><VersionLink newTab /></footer>
     </div>
   );
 }

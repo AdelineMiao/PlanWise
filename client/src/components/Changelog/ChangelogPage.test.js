@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import App from '../../App';
+import ChangelogPage from './ChangelogPage';
 import HomePage from '../HomePage';
 import SmartEventEntryHeader from '../Features/SmartEventEntryHeader';
 import data from './changelogData.json';
@@ -61,4 +62,13 @@ test('homepage and signed-in header expose accessible changelog links', () => {
   const link = screen.getByRole('link', { name: 'Changelog' });
   expect(link.getAttribute('href')).toBe('/changelog');
   expect(link.getAttribute('target')).toBe('_blank');
+});
+
+test('clicking the public homepage footer version navigates to the matching Changelog release', () => {
+  render(<MemoryRouter><Routes><Route path="/" element={<HomePage />} /><Route path="/changelog" element={<ChangelogPage />} /></Routes></MemoryRouter>);
+  const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: /Version .*View changelog/ });
+  expect(link.textContent).toBe(data.entries[0].version);
+  fireEvent.click(link);
+  expect(screen.getByRole('heading', { level: 1, name: 'Changelog' })).toBeTruthy();
+  expect(within(screen.getAllByRole('article')[0]).getByText(data.entries[0].version)).toBeTruthy();
 });
