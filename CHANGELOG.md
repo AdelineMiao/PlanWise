@@ -4,6 +4,14 @@ Product updates grouped by version, with the newest version first.
 
 Version labels describe product milestones and ongoing releases, independently of GitHub tags and npm package versions.
 
+## v2.10 — PlanWise iOS development preview
+
+An isolated mobile development target shares the existing PlanWise account and cloud workspace; not released or deployed.
+
+- **Added:** A bundled iOS development target reuses the calendar, journal, habits and Today Plan web components.
+- **Security:** Memory-only native sessions and opt-in native API origin; no native checkout or production configuration change.
+- **Improved:** Mobile safe-area layouts and foreground refresh; native device and staging cross-device validation remain pending.
+
 ## v2.9 — A calmer workspace & daily habits
 
 A fresh visual direction, an interactive planning preview, and real habit streaks that fit into your calendar.
@@ -123,7 +131,7 @@ The project begins.
 
 ## Technical history
 
-The internal [commit audit](docs/changelog-commits.json) preserves 113 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
+The internal [commit audit](docs/changelog-commits.json) preserves 114 unique historical commits across 9 branches, including separately marked QA tooling. Timestamps and individual commit subjects are deliberately omitted from the product-facing changelog.
 
 The website reads [changelogData.json](client/src/components/Changelog/changelogData.json). For future updates, use the release workflow in [AGENTS.md](AGENTS.md), then run:
 

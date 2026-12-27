@@ -1,0 +1,7 @@
+{
+  "appId": "day.planwise.app",
+  "appName": "PlanWise",
+  "webDir": "build",
+  "server": { "hostname": "localhost", "iosScheme": "capacitor", "cleartext": false },
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile", "allowsLinkPreview": false, "scrollEnabled": true }
+}

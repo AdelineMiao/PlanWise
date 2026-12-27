@@ -9,6 +9,7 @@ import { journalDay } from './journalData';
 import DailyJournal from './DailyJournal';
 import TodayPlan from './TodayPlan';
 import api from '../../Services/openAIservice';
+import { isIOS, newEventId } from '../../Services/mobilePlatform';
 import { loadWorkspace, insertEvents, deleteEvents, saveJournalEntry, createCategory, updateCategory, deleteCategory, changeEventCategory, rescheduleEventTime } from '../../Services/supabase';
 
 function toCalendarEvent(event, fallbackId) {
@@ -52,10 +53,10 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
       text: 'Tell me what is on your plate. I can plan appointments and tasks, respect deadlines, and automatically organize them into your categories.',
     },
   ]);
-  const [view, setView] = useState('week');
+  const [view, setView] = useState(() => isIOS() ? 'day' : 'week');
   const [date, setDate] = useState(new Date());
   const [currentFeature, setCurrentFeature] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has('oura_callback') ? 'journal' : 'calendar');
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(!isIOS());
 
   const refreshCloud = useCallback(async () => {
     const sequence = ++loadSequence.current;
@@ -97,7 +98,7 @@ function SmartEventEntry({ user, membership, logoutUser, isAdmin }) {
 
   const addEvents = async (incoming) => {
     const normalized = incoming
-      .map(event => toCalendarEvent({ ...event, id: window.crypto.randomUUID() }))
+      .map(event => toCalendarEvent({ ...event, id: newEventId() }))
       .filter(event => !Number.isNaN(event.start.getTime()) && !Number.isNaN(event.end.getTime()));
     if (!normalized.length) return [];
     setSyncBusy(true);
