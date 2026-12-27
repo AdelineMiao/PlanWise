@@ -4,6 +4,10 @@
   "description": "AI calendar assistant with journal-informed daily planning",
   "private": true,
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@supabase/supabase-js": "^2.121.0",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
@@ -15,17 +19,21 @@
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.10.0",
     "react-scripts": "5.0.1",
-    "web-vitals": "^2.1.4",
-    "@supabase/supabase-js": "^2.121.0"
+    "web-vitals": "^2.1.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "tailwindcss": "^3.4.17"
   },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "build:ios": "node scripts/build-ios.cjs",
+    "ios:add": "cap add ios --packagemanager SPM",
+    "ios:sync": "npm run build:ios && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "eslintConfig": {
     "extends": [

@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
+import { authOptions } from './mobilePlatform';
 
 const url = process.env.REACT_APP_SUPABASE_URL;
 const publicKey = process.env.REACT_APP_SUPABASE_PUBLISHABLE_KEY || process.env.REACT_APP_SUPABASE_ANON_KEY;
-export const supabase = url && publicKey ? createClient(url, publicKey) : null;
+export const supabase = url && publicKey ? createClient(url, publicKey, authOptions()) : null;
 
 function requireClient() {
   if (!supabase) throw new Error('Cloud authentication has not been configured.');

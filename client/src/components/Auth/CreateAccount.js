@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { accountRedirect, isIOS } from '../../Services/mobilePlatform';
 import { supabase } from '../../Services/supabase';
 import { LegalLinks, LEGAL_VERSION } from '../Legal/LegalPage';
 
@@ -30,7 +31,7 @@ function CreateAccount({ loginUser }) {
         email: email.trim(), password,
         options: {
           data: { firstName: firstName.trim(), lastName: lastName.trim(), termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date().toISOString() },
-          emailRedirectTo: window.location.origin + '/smart-event-entry',
+          emailRedirectTo: accountRedirect('/smart-event-entry'),
         },
       });
       if (authError) throw authError;
@@ -38,7 +39,7 @@ function CreateAccount({ loginUser }) {
         loginUser(data.session);
         navigate('/smart-event-entry', { replace: true });
       } else {
-        setNotice('Check your email for a confirmation link. Then sign in to PlanWise.');
+        setNotice(isIOS() ? 'Confirm your email in your browser, then return to this app and sign in.' : 'Check your email for a confirmation link. Then sign in to PlanWise.');
       }
     } catch (err) { setError(err.message || 'Unable to create your account.'); }
     finally { setBusy(false); }

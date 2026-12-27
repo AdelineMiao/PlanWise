@@ -13,8 +13,7 @@ export const API_ENDPOINTS = {
 // API configuration
 export const API_CONFIG = {
   headers: {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${process.env.REACT_APP_OPENAI_API_KEY}`
+    'Content-Type': 'application/json'
   }
 };
 
@@ -33,5 +32,5 @@ export const DEFAULT_PREFERENCES = {
 // If using a scheduling API, you'll need to add these variables to your .env file:
 /*
 REACT_APP_API_BASE_URL=https://api.yourscheduler.com
-REACT_APP_API_KEY=your_api_key_here
+// Authentication uses the signed-in account bearer token; never a frontend AI key.
 */

@@ -1,3 +1,4 @@
+import { isIOS } from '../../Services/mobilePlatform';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../Services/openAIservice';
 import { LegalLinks } from '../Legal/LegalPage';
@@ -175,7 +176,7 @@ function DailyJournal({entries=[],events=[],onSave}) {
       
       <div className="dj-connection-copy"><h2>Oura data <span className={'dj-status '+(connection.connected?'connected':'')}>{connection.loading?'Checking…':connection.connected?'Connected':'Not connected'}</span></h2>
         <p>{connection.connected?(syncAt?'Last synced '+new Date(syncAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sync your daily scores, stress and workouts.'): 'Bring your sleep, readiness, activity, stress and workouts into PlanWise.'}</p></div>
-      <div className="dj-connection-actions">{connection.connected?<><button disabled={!connection.configured||syncing||connectionBusy} onClick={()=>sync(true)} type="button" className="dj-light-btn">{syncing?'Syncing…':'↻ Sync now'}</button><button disabled={connectionBusy} onClick={disconnect} type="button" className="dj-link">Disconnect</button></>:<button disabled={connection.loading||connectionBusy} onClick={()=>setShowConsent(s=>!s)} type="button" className="dj-light-btn">{connectionBusy?'Connecting…':'Connect Oura'}</button>}</div>
+      <div className="dj-connection-actions">{connection.connected?<><button disabled={!connection.configured||syncing||connectionBusy} onClick={()=>sync(true)} type="button" className="dj-light-btn">{syncing?'Syncing…':'↻ Sync now'}</button><button disabled={connectionBusy} onClick={disconnect} type="button" className="dj-link">Disconnect</button></>:<button disabled={connection.loading||connectionBusy} onClick={()=>isIOS()?setConnectionError('Connect Oura in your existing PlanWise web account, then return to this app. The same account connection will synchronize here.'):setShowConsent(s=>!s)} type="button" className="dj-light-btn">{connectionBusy?'Connecting…':'Connect Oura'}</button>}</div>
     </section>
     {connectionError&&<div className="dj-notice" role="status">{connectionError}</div>}
     {showConsent&&!connection.connected&&<section className="dj-consent dj-card"><h3>Connect your Oura account</h3><p>PlanWise requests read-only daily summaries, stress and workouts. You can decline additional categories. Measurements are retrieved only when needed and are not saved in your journal or sent to AI. You can disconnect at any time. Read our <a href="/privacy#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Privacy Policy</a> and <a href="/terms#oura" target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>Terms of Service</a> before authorizing.</p>

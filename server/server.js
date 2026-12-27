@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const { allowedOrigins } = require('./corsOrigins');
 const stripeFactory = require('stripe');
 const cloud = require('./cloud');
 const { createOuraRouter } = require('./oura');
@@ -35,7 +36,7 @@ const stripe = process.env.STRIPE_SECRET_KEY
   : null;
 
 app.use(cors({
-  origin: clientUrl,
+  origin: allowedOrigins(clientUrl),
   credentials: true,
 }));
 const PRICE_IDS = {

@@ -1,6 +1,6 @@
 {
   "auditBasis": "All nine visible branch histories; deduplicated by full commit SHA.",
-  "auditedThrough": "bcaba5955f947ec0ec626a643816dece7daf62c6",
+  "auditedThrough": "cb9c36773e2ecf59b760e06601a138c277267e6b",
   "branches": [
     {
       "name": "feature/ai-calendar-assistant",
@@ -24,7 +24,7 @@
     },
     {
       "name": "feature/oura-journal",
-      "head": "bcaba5955f947ec0ec626a643816dece7daf62c6"
+      "head": "cb9c36773e2ecf59b760e06601a138c277267e6b"
     },
     {
       "name": "feature/owner-admin-dashboard",
@@ -40,6 +40,14 @@
     }
   ],
   "commits": [
+    {
+      "sha": "cb9c36773e2ecf59b760e06601a138c277267e6b",
+      "date": "2026-12-27T12:59:36.000Z",
+      "subject": "v2.9: Refresh PlanWise UI, add interactive homepage and daily habit streaks",
+      "milestone": "v2-9",
+      "version": "v2.9",
+      "scope": "product"
+    },
     {
       "sha": "bcaba5955f947ec0ec626a643816dece7daf62c6",
       "date": "2026-12-27T12:33:49.000Z",

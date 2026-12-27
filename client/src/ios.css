@@ -1,0 +1,10 @@
+/* Only applied inside the bundled iOS app. Keep the web layout unchanged. */
+.planwise-ios body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.planwise-ios input, .planwise-ios textarea, .planwise-ios select { font-size: 16px !important; }
+.planwise-ios .pwc-header-nav button, .planwise-ios .pwc-head-action,
+.planwise-ios .pwc-toolbar button { min-height: 44px; }
+.planwise-ios .pwc-header { position: sticky; top: env(safe-area-inset-top); z-index: 20; }
+.planwise-ios .pwc-header-nav-link { min-height: 44px; display: flex; align-items: center; }
+.planwise-ios .pwc-time-scroll, .planwise-ios .pwc-month-scroll { overscroll-behavior: contain; }
+.planwise-ios .pwc-chat { min-height: 420px; }
+.planwise-ios .pwc-member { display: inline-block; font-size: 11px; }

@@ -13,6 +13,8 @@ import PaymentPage from './components/Payment/PaymentPage';
 import PaymentSuccess from './components/Payment/PaymentSuccess';
 import { supabase } from './Services/supabase';
 import api from './Services/openAIservice';
+import { isIOS, subscribeIOSForeground } from './Services/mobilePlatform';
+const native = isIOS();
 
 function AccountApp() {
   const [session, setSession] = useState(null);
@@ -32,7 +34,11 @@ function AccountApp() {
       setSession(nextSession);
       setReady(true);
     });
-    return () => subscription.unsubscribe();
+    const unsubscribeNative = subscribeIOSForeground(active => {
+      if (active) { supabase.auth.startAutoRefresh(); window.dispatchEvent(new Event('focus')); }
+      else supabase.auth.stopAutoRefresh();
+    });
+    return () => { subscription.unsubscribe(); unsubscribeNative(); };
   }, []);
 
   const refreshMembership = useCallback(async () => {
@@ -107,7 +113,7 @@ function AccountApp() {
 
   return (
       <Routes>
-        <Route path="/" element={<HomePage user={user} />} />
+        <Route path="/" element={native ? <Navigate to={user ? "/smart-event-entry" : "/login"} replace /> : <HomePage user={user} />} />
         <Route path="/login" element={user ? <Navigate to="/smart-event-entry" replace /> : <Login loginUser={setSession} />} />
         <Route path="/create-account" element={user ? <Navigate to="/smart-event-entry" replace /> : <CreateAccount loginUser={setSession} />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -118,13 +124,13 @@ function AccountApp() {
           ? <AdminDashboard key={user.id} user={user} logoutUser={logoutUser} />
           : <Navigate to="/login" replace />} />
         <Route path="/membership" element={user
-          ? <MembershipSelection membership={membership} />
+          ? native ? <Navigate to="/smart-event-entry" replace /> : <MembershipSelection membership={membership} />
           : <Navigate to="/login" replace />} />
         <Route path="/payment" element={user
-          ? <PaymentPage />
+          ? native ? <Navigate to="/smart-event-entry" replace /> : <PaymentPage />
           : <Navigate to="/login" replace />} />
         <Route path="/payment/success" element={user
-          ? <PaymentSuccess refreshMembership={refreshMembership} />
+          ? native ? <Navigate to="/smart-event-entry" replace /> : <PaymentSuccess refreshMembership={refreshMembership} />
           : <Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

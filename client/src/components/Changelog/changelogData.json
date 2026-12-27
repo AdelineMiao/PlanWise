@@ -1,10 +1,39 @@
 {
-  "auditedThrough": "bcaba5955f947ec0ec626a643816dece7daf62c6",
+  "auditedThrough": "cb9c36773e2ecf59b760e06601a138c277267e6b",
   "auditedBranch": "feature/oura-journal",
-  "totalCommits": 113,
-  "productCommits": 110,
+  "totalCommits": 114,
+  "productCommits": 111,
   "internalCommits": 3,
   "entries": [
+    {
+      "version": "v2.10",
+      "title": "PlanWise iOS development preview",
+      "summary": "An isolated mobile development target shares the existing PlanWise account and cloud workspace; not released or deployed.",
+      "categories": [
+        "Platform",
+        "Accounts & billing",
+        "Calendar"
+      ],
+      "milestones": [
+        "v2-10"
+      ],
+      "changes": [
+        [
+          "Added",
+          "A bundled iOS development target reuses the calendar, journal, habits and Today Plan web components."
+        ],
+        [
+          "Security",
+          "Memory-only native sessions and opt-in native API origin; no native checkout or production configuration change."
+        ],
+        [
+          "Improved",
+          "Mobile safe-area layouts and foreground refresh; native device and staging cross-device validation remain pending."
+        ]
+      ],
+      "id": "v2-10",
+      "commitCount": 0
+    },
     {
       "version": "v2.9",
       "title": "A calmer workspace & daily habits",
@@ -45,7 +74,7 @@
         ]
       ],
       "id": "v2-9",
-      "commitCount": 0
+      "commitCount": 1
     },
     {
       "version": "v2.8.2",

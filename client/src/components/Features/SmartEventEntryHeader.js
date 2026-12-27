@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './CalendarWorkspace.css';
+import { isIOS } from '../../Services/mobilePlatform';
 
 function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, onFeatureChange, isAdmin }) {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ function SmartEventEntryHeader({ user, logoutUser, membership, currentFeature, o
       </button>;
     })}<a className="pwc-header-nav-link" href="/changelog" target="_blank" rel="noopener noreferrer" title="Open changelog in a new tab">Changelog</a></nav>
     <div className="pwc-header-actions">
-      {membership==='basic'&&<button type="button" onClick={()=>navigate('/membership')} className="pwc-head-action upgrade">Upgrade</button>}
+      {!isIOS()&&membership==='basic'&&<button type="button" onClick={()=>navigate('/membership')} className="pwc-head-action upgrade">Upgrade</button>}
       <span className="pwc-member">{membership}</span>
       <div className="pwc-profile" title={name}><span className="pwc-profile-avatar">{name.charAt(0).toUpperCase()}</span><span className="pwc-profile-name">{name}</span></div>
       {isAdmin&&<button type="button" onClick={()=>navigate('/admin')} className="pwc-head-action upgrade">Admin</button>}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { accountRedirect, isIOS } from '../../Services/mobilePlatform';
 import { supabase } from '../../Services/supabase';
 import { LegalLinks } from '../Legal/LegalPage';
 
@@ -29,10 +30,10 @@ function Login({ loginUser }) {
     setBusy(true); setError(''); setNotice('');
     try {
       const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + '/reset-password',
+        redirectTo: accountRedirect('/reset-password'),
       });
       if (authError) throw authError;
-      setNotice('If the account exists, a password reset link has been sent.');
+      setNotice(isIOS() ? 'If the account exists, a reset link has been sent. Complete it in your browser, then return to this app and sign in.' : 'If the account exists, a password reset link has been sent.');
     } catch (err) { setError(err.message || 'Unable to send reset email.'); }
     finally { setBusy(false); }
   };
