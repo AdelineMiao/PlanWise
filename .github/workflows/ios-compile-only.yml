@@ -1,4 +1,4 @@
-name: One-shot unsigned iOS compile
+name: Isolated unsigned iOS compile and smoke test
 on:
   push:
     branches:
@@ -39,4 +39,26 @@ jobs:
       - name: Build unsigned for iOS Simulator SDK
         run: |
           xcodebuild -list -project client/ios/App/App.xcodeproj
-          xcodebuild -project client/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project client/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/PlanWiseDerivedData" CODE_SIGNING_ALLOWED=NO build
+      - name: Install and launch in an iPhone simulator (mock endpoints)
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/sim-devices.json"
+          sim=$(python3 -c 'import json,sys; data=json.load(open(sys.argv[1]))["devices"]; candidates=[d for k,v in data.items() if "iOS-18-5" in k for d in v if d.get("isAvailable") and d["name"].startswith("iPhone")]; assert candidates,"No available iOS 18.5 iPhone simulator"; print(candidates[0]["udid"])' "$RUNNER_TEMP/sim-devices.json")
+          echo "Selected iOS 18.5 iPhone simulator: $sim"
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim" -b
+          app="$RUNNER_TEMP/PlanWiseDerivedData/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
+          xcrun simctl install "$sim" "$app"
+          xcrun simctl get_app_container "$sim" day.planwise.app app
+          output=$(xcrun simctl launch "$sim" day.planwise.app)
+          echo "$output"
+          pid=$(echo "$output" | awk -F': ' '{print $NF}' | tail -1)
+          [[ "$pid" =~ ^[0-9]+$ ]]
+          sleep 10
+          kill -0 "$pid"
+          echo 'SMOKE PASSED: installed and application process alive after 10 seconds. No live endpoints, no auth or visual UI assertion.'
+          xcrun simctl terminate "$sim" day.planwise.app
+          xcrun simctl shutdown "$sim"
