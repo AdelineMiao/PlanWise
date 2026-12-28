@@ -1,0 +1,42 @@
+name: One-shot unsigned iOS compile
+on:
+  push:
+    branches:
+      - qa/ios-compile-20261228-115dd4df
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      REACT_APP_SUPABASE_URL: https://supabase.invalid
+      REACT_APP_API_BASE_URL: https://api.invalid/api
+      REACT_APP_WEB_BASE_URL: https://web.invalid
+      REACT_APP_SUPABASE_PUBLISHABLE_KEY: sb_publishable_compile_only
+    steps:
+      - name: Checkout exact development commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fe504db548f7a0af08f714c591c6795c229f8fb8
+          persist-credentials: false
+      - name: Select Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Confirm toolchain
+        run: |
+          git rev-parse HEAD
+          node --version
+          sudo xcode-select --switch /Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Install and bundle client without live endpoints
+        working-directory: client
+        run: |
+          npm ci
+          npm run ios:sync
+      - name: Build unsigned for iOS Simulator SDK
+        run: |
+          xcodebuild -list -project client/ios/App/App.xcodeproj
+          xcodebuild -project client/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
